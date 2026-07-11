@@ -7,6 +7,8 @@ import runpy
 import sys
 from pathlib import Path
 
+from . import __version__
+
 
 COMMANDS = {
     "start": "start_session.py",
@@ -31,12 +33,12 @@ COMMANDS = {
 
 
 def scripts_dir() -> Path:
-    return Path(__file__).resolve().parents[1] / "daily-work-planner" / "scripts"
+    return Path(__file__).resolve().parent
 
 
 def print_help() -> None:
     names = ", ".join(sorted(COMMANDS))
-    print("Daily Work Planner")
+    print(f"Daily Work Planner {__version__}")
     print("")
     print("Usage:")
     print("  python -m daily_work_planner <command> [args]")
@@ -45,6 +47,9 @@ def print_help() -> None:
 
 
 def main() -> None:
+    if len(sys.argv) >= 2 and sys.argv[1] in {"-V", "--version"}:
+        print(__version__)
+        return
     if len(sys.argv) < 2 or sys.argv[1] in {"-h", "--help"}:
         print_help()
         return

@@ -27,13 +27,13 @@ def planning_cap(minutes: int) -> int:
     return 20
 
 
-def max_planning_budget(minutes: int) -> int:
-    return max(1, min(round(minutes * 0.05), planning_cap(minutes)))
+def max_planning_budget(minutes: int) -> float:
+    return round(min(minutes * 0.05, planning_cap(minutes)), 2)
 
 
-def extract_budget(text: str) -> int | None:
-    match = re.search(r"planning budget\D+(\d+)\s*min", text, re.IGNORECASE)
-    return int(match.group(1)) if match else None
+def extract_budget(text: str) -> float | None:
+    match = re.search(r"planning budget\D+(\d+(?:\.\d+)?)\s*min", text, re.IGNORECASE)
+    return float(match.group(1)) if match else None
 
 
 def milestone_rows(text: str) -> list[str]:

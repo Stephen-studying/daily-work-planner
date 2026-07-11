@@ -17,7 +17,9 @@ Absolute caps:
 | 241-480 min | 15 min |
 | > 480 min or multi-day | 20 min |
 
-If the user gives no total work time, ask once. If they do not answer, assume 120 minutes and say so.
+Do not round the planning budget above 5%, including for short sessions. Record the CLI planning runtime in `session.json` so budget compliance is observable.
+
+If the user gives no work duration but provides a hard deadline, derive available minutes from start to deadline. Estimate required minutes separately and compare the two. If neither duration nor deadline is available, estimate the required duration and use it as the proposed session length.
 
 ## Output Depth
 
@@ -34,6 +36,7 @@ Hard deadline:
 
 - The actual latest finish or submission time.
 - If absent, use the end of the available work window.
+- Never replace an actual hard-deadline window with an estimated required duration.
 
 Soft deadline:
 

@@ -41,7 +41,19 @@
       }
     },
     "estimation": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "estimated": { "type": "boolean" },
+        "source": { "type": "string" },
+        "speed": { "type": "string" },
+        "required_minutes": { "type": "integer", "minimum": 1 },
+        "available_minutes": { "type": "integer", "minimum": 1 },
+        "availability_source": { "type": "string" },
+        "deadline_limited": { "type": "boolean" },
+        "planning_budget_minutes": { "type": "number", "minimum": 0 },
+        "planning_elapsed_seconds": { "type": "number", "minimum": 0 },
+        "planning_within_budget": { "type": "boolean" }
+      }
     },
     "task_inspection": {
       "type": "object"

@@ -8,8 +8,9 @@
 ![Codex Skill](https://img.shields.io/badge/Codex-Skill-111827?style=for-the-badge)
 ![Agent Portable](https://img.shields.io/badge/Agent-Portable-DB2777?style=for-the-badge)
 ![Local First](https://img.shields.io/badge/Local--First-Privacy-0F766E?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.2.0-7C3AED?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-2563EB?style=for-the-badge)
+[![Tests](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml)
 
 **A portable work-session preflight system for Codex and other local agents.**
 
@@ -100,9 +101,9 @@ flowchart LR
 | Phase | What it can do |
 |---|---|
 | Intake | Accept goals, files, deadlines, current-window notes, local repo state, review logs, and local memory. |
-| Inspection | Extract lightweight context from PDF, DOCX, Markdown, text, and code files. |
-| Task triage | Detect open work from `git status`, TODO/FIXME markers, Markdown checkboxes, and pasted task notes. |
-| Estimation | Estimate missing duration from task type, files, speed profile, detected work, review history, and memory. |
+| Inspection | Extract lightweight context from PDF, DOC/DOCX, PPTX, XLSX, Markdown, text, and code files. |
+| Task triage | Detect open work from `git status`, Git-aware TODO/FIXME scanning, Markdown checkboxes, and pasted task notes. |
+| Estimation | Keep required-time estimates separate from the actual deadline window and calibrate with speed, history, and memory. |
 | Planning | Create soft/hard deadlines, milestone tables, acceptance criteria, buffer, and minimum deliverable scope. |
 | Validation | Check that the plan has deadlines, milestones, acceptance criteria, buffer, fallback, and budget compliance. |
 | Execution | Record checkpoints, classify delay severity, reschedule remaining work, and generate resume cards. |
@@ -143,7 +144,7 @@ By default, one `start` command writes a compact package:
 |---|---|
 | `work_session.txt` | Human-readable session plan with tasks, deadlines, milestones, and fallback scope. |
 | `work_session.docx` | Word version of the same plan for sharing, printing, or archiving. |
-| `session.ics` | Calendar event with reminder alarm. |
+| `session.ics` | Timezone-safe session and milestone calendar events with a reminder alarm. |
 | `session.json` | Durable state for checkpoint, resume, reschedule, handoff, and memory. |
 
 The plan itself can include:
@@ -225,12 +226,10 @@ daily-work-planner/
     assets/
       daily_plan_template.md
       review_log_template.md
-  daily_work_planner/
-    __main__.py
   tests/
 ```
 
-The inner `daily-work-planner/` folder is the installable skill folder. Codex reads `SKILL.md`; generic agents can read `AGENTS.md`. The outer repository contains documentation, examples, installers, tests, and the CLI wrapper.
+The inner `daily-work-planner/` folder is both the installable skill folder and the canonical CLI source. Codex reads `SKILL.md`; generic agents can read `AGENTS.md`; packaging maps `daily-work-planner/scripts/` to the `daily_work_planner` Python package.
 
 ## Installation
 
@@ -268,28 +267,30 @@ The installer copies the inner skill folder to:
 - macOS/Linux default: `~/.codex/skills/daily-work-planner`
 - If `CODEX_HOME` is set: `$CODEX_HOME/skills/daily-work-planner`
 
-### Option 3: Install For Another Agent
+### Option 3: Install For Claude Code, Gemini CLI, Or Another Agent
 
-Use `generic` mode when your agent has its own skill folder or instruction-library folder.
+Named installers use each client's automatically discovered user skill directory:
 
-Windows PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent generic -Destination "$env:USERPROFILE\.agent-skills" -Force
-```
+| Agent | Windows command | Default destination |
+|---|---|---|
+| Claude Code | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent claude -Force` | `%USERPROFILE%\.claude\skills` |
+| Gemini CLI | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent gemini -Force` | `%USERPROFILE%\.gemini\skills` |
+| Generic Agent Skills client | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent generic -Force` | `%USERPROFILE%\.agents\skills` |
 
 macOS / Linux:
 
 ```bash
-sh ./install.sh --agent generic --dest "$HOME/.agent-skills" --force
+sh ./install.sh --agent claude --force
+sh ./install.sh --agent gemini --force
+sh ./install.sh --agent generic --force
 ```
 
-Then configure your agent to read one of these files:
+Use `-Destination` / `--dest` to override a location. Generic clients can read either entrypoint:
 
 | File | Use it when |
 |---|---|
-| `.agent-skills/daily-work-planner/AGENTS.md` | The agent supports generic instruction files. |
-| `.agent-skills/daily-work-planner/SKILL.md` | The agent understands OpenAI/Codex-style skills. |
+| `.agents/skills/daily-work-planner/AGENTS.md` | The agent supports generic instruction files. |
+| `.agents/skills/daily-work-planner/SKILL.md` | The agent supports the Agent Skills format. |
 
 You can also set `AGENT_SKILLS_HOME` and omit `-Destination` / `--dest`.
 
@@ -309,12 +310,16 @@ Use $daily-work-planner to plan my next 2-hour work session.
 
 ### Optional CLI Setup
 
-From the cloned repository, you can also install the helper CLI in editable mode:
+From the cloned repository, install the CLI as a normal package or in editable mode:
 
 ```powershell
-python -m pip install -e .
+python -m pip install .
 python -m daily_work_planner --help
+python -m daily_work_planner --version
 ```
+
+For stronger PDF text extraction, install the optional PDF extra: `python -m pip install ".[pdf]"`.
+For named IANA timezones on systems without a timezone database, install `python -m pip install ".[calendar]"`; `local`, `UTC`, and `floating` need no extra package.
 
 ## Example Prompt
 
@@ -348,6 +353,8 @@ Start a session without providing `--minutes`; the planner estimates the duratio
 ```powershell
 python -m daily_work_planner start --goal "Finish current coding task" --start 09:00 --scan-repo --repo . --speed normal --output-dir .\work-session
 ```
+
+When `--hard-deadline` is present but `--minutes` is omitted, the deadline window becomes the actual available time. The required-time estimate remains separate and drives complete/deliverable/minimum/defer feasibility.
 
 Score feasibility before committing to a time box:
 
@@ -385,7 +392,7 @@ python -m daily_work_planner resume --session .\work-session\session.json
 Create an end-of-session handoff:
 
 ```powershell
-python -m daily_work_planner handoff --session .\work-session\session.json --completed "Updated task inspection" --remaining "Publish v1.2 tag" --actual-minutes 145 --remember
+python -m daily_work_planner handoff --session .\work-session\session.json --completed "Updated task inspection" --remaining "Publish v1.3 tag" --actual-minutes 145 --remember
 ```
 
 Record local task memory after finishing:
@@ -396,10 +403,19 @@ python -m daily_work_planner remember --session .\work-session\session.json --ac
 
 By default this writes `.daily-work-planner/memory.jsonl` and `.daily-work-planner/MEMORY.md`. The folder is ignored by Git because it may contain personal work habits.
 
+Manage private memory without editing JSONL manually:
+
+```powershell
+python -m daily_work_planner remember --list
+python -m daily_work_planner remember --forget-id ENTRY_ID
+python -m daily_work_planner remember --purge-before 2026-01-01
+python -m daily_work_planner remember --export .\private-memory-export.json
+```
+
 Extract lightweight context from local files:
 
 ```powershell
-python .\daily-work-planner\scripts\extract_file_context.py .\paper1.pdf .\notes.docx .\src --recursive --max-files 20 --max-chars 1200 --format markdown
+python .\daily-work-planner\scripts\extract_file_context.py .\paper1.pdf .\notes.docx .\slides.pptx .\data.xlsx .\src --recursive --max-files 20 --max-chars 1200 --format markdown
 ```
 
 Classify work mode:
@@ -463,16 +479,16 @@ Daily Work Planner is local-first by default:
 
 - It does not upload user files by itself.
 - It does not store full documents, papers, code, or current-window raw text in memory.
-- Local memory stores task type, mode, planned minutes, actual minutes, summary, filenames, and habit signals.
+- Local memory bounds and redacts free-text fields, stores filenames instead of full paths, and supports list, forget, retention, purge, and export operations.
 - `.daily-work-planner/` is ignored by Git because it may contain personal working patterns.
 
 ## Roadmap Ideas
 
-- Richer file readers for more office, research, and course-material formats.
+- OCR adapters for scanned PDFs and optional legacy Office conversion.
 - Optional GUI wrapper for non-terminal users.
-- Better task-duration calibration from repeated sessions.
+- P50/P80 duration ranges and dependency-aware critical-path planning.
 - More work-mode templates for lab work, literature review, grant writing, and interview prep.
-- Export options for more task managers and calendar systems.
+- Bidirectional calendar and task-manager adapters with explicit user authorization.
 
 ## Non-Goals
 
@@ -483,6 +499,10 @@ This skill does not try to:
 - Fully summarize every source file during planning
 - Read large files deeply before the user begins work
 - Produce a plan so detailed that it delays execution
+
+## Contributing And Security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development and test expectations, [SECURITY.md](SECURITY.md) for private vulnerability reporting, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## License
 

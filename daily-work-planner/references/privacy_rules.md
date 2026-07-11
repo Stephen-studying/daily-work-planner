@@ -10,6 +10,7 @@ Use local-first handling by default.
 - Record task state, timing, and process lessons instead of source content.
 - Prefer summaries of file roles over full file contents.
 - Keep `.daily-work-planner/` local by default because it can contain personal timing habits and task history.
+- Bound memory text, redact common credential assignments and email addresses, and store filenames instead of complete paths.
 
 ## Sensitive Inputs
 
@@ -56,3 +57,5 @@ Local memory may contain:
 - Habit notes that improve future estimates
 
 Local memory should not contain full current-window text, private document content, source code blocks, credentials, or confidential data.
+
+Give the user lifecycle controls to list, forget, purge, retain, and export memory. Local storage is a privacy default, not a substitute for deletion and retention controls.

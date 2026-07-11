@@ -21,6 +21,17 @@ TRANSITIONS = {
     "finished": {"reviewed"},
     "reviewed": set(),
 }
+REQUIRED_FIELDS = {
+    "schema_version": str,
+    "id": str,
+    "state": str,
+    "goal": str,
+    "mode": str,
+    "start": str,
+    "hard_deadline": str,
+    "planned_minutes": int,
+    "events": list,
+}
 
 
 def now_iso() -> str:
@@ -69,12 +80,32 @@ def create_session(
     }
 
 
+def validate_session(session: dict) -> None:
+    if not isinstance(session, dict):
+        raise ValueError("Session must be a JSON object.")
+    for field, expected_type in REQUIRED_FIELDS.items():
+        if field not in session:
+            raise ValueError(f"Session is missing required field: {field}")
+        if not isinstance(session[field], expected_type):
+            raise ValueError(f"Session field {field} must be {expected_type.__name__}.")
+    if session["state"] not in VALID_STATES:
+        raise ValueError(f"Unknown session state: {session['state']}")
+    if session["planned_minutes"] <= 0:
+        raise ValueError("Session planned_minutes must be greater than zero.")
+    for index, event in enumerate(session["events"]):
+        if not isinstance(event, dict) or not isinstance(event.get("at"), str) or event.get("state") not in VALID_STATES:
+            raise ValueError(f"Session event {index} is invalid.")
+
+
 def load_session(path: str | Path) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    session = json.loads(Path(path).read_text(encoding="utf-8"))
+    validate_session(session)
+    return session
 
 
 def save_session(path: str | Path, session: dict) -> None:
     session["updated_at"] = now_iso()
+    validate_session(session)
     Path(path).write_text(json.dumps(session, ensure_ascii=False, indent=2), encoding="utf-8")
 
 

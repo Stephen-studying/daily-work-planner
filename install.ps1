@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("codex", "generic")]
+    [ValidateSet("codex", "claude", "gemini", "generic")]
     [string]$Agent = "codex",
     [string]$Destination,
     [switch]$Force
@@ -9,18 +9,31 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrWhiteSpace($Destination)) {
-    if ($Agent -eq "codex") {
-        $codexHome = $env:CODEX_HOME
-        if ([string]::IsNullOrWhiteSpace($codexHome)) {
-            $codexHome = Join-Path $env:USERPROFILE ".codex"
+    switch ($Agent) {
+        "codex" {
+            $codexHome = $env:CODEX_HOME
+            if ([string]::IsNullOrWhiteSpace($codexHome)) {
+                $codexHome = Join-Path $env:USERPROFILE ".codex"
+            }
+            $Destination = Join-Path $codexHome "skills"
         }
-        $Destination = Join-Path $codexHome "skills"
-    } else {
-        $agentHome = $env:AGENT_SKILLS_HOME
-        if ([string]::IsNullOrWhiteSpace($agentHome)) {
-            $agentHome = Join-Path $env:USERPROFILE ".agent-skills"
+        "claude" {
+            $Destination = Join-Path $env:USERPROFILE ".claude\skills"
         }
-        $Destination = $agentHome
+        "gemini" {
+            $geminiRoot = $env:GEMINI_CLI_HOME
+            if ([string]::IsNullOrWhiteSpace($geminiRoot)) {
+                $geminiRoot = $env:USERPROFILE
+            }
+            $Destination = Join-Path $geminiRoot ".gemini\skills"
+        }
+        "generic" {
+            $agentHome = $env:AGENT_SKILLS_HOME
+            if ([string]::IsNullOrWhiteSpace($agentHome)) {
+                $agentHome = Join-Path $env:USERPROFILE ".agents\skills"
+            }
+            $Destination = $agentHome
+        }
     }
 }
 
@@ -52,13 +65,13 @@ Copy-Item -LiteralPath $source -Destination $resolvedDestination -Recurse -Force
 Write-Host "Installed Daily Work Planner skill for '$Agent' to:"
 Write-Host $target
 Write-Host ""
-if ($Agent -eq "codex") {
-    Write-Host "Restart Codex, then use: Use `$daily-work-planner to plan my work session."
-} else {
-    Write-Host "Point your agent at one of these entrypoints:"
-    Write-Host "  - $target\AGENTS.md  (generic agent instructions)"
-    Write-Host "  - $target\SKILL.md   (OpenAI/Codex skill format)"
-    Write-Host ""
-    Write-Host "If your agent supports local tools, allow Python to run scripts from:"
-    Write-Host "  $target\scripts"
+switch ($Agent) {
+    "codex" { Write-Host "Restart Codex, then use: Use `$daily-work-planner to plan my work session." }
+    "claude" { Write-Host "Start or reload Claude Code, then use /daily-work-planner or ask it to plan a work session." }
+    "gemini" { Write-Host "In Gemini CLI run /skills reload, then ask it to plan a work session." }
+    "generic" {
+        Write-Host "Point your agent at one of these entrypoints:"
+        Write-Host "  - $target\AGENTS.md  (generic agent instructions)"
+        Write-Host "  - $target\SKILL.md   (Agent Skills format)"
+    }
 }

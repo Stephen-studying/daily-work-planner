@@ -4,16 +4,44 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
-def parse_local(value: str) -> datetime:
-    return datetime.strptime(value, "%Y-%m-%dT%H:%M")
+@dataclass
+class CalendarEvent:
+    title: str
+    start: datetime
+    end: datetime
+    description: str = ""
+    alarm_minutes: int | None = None
+
+
+def resolve_timezone(value: str) -> tzinfo | None:
+    if value == "floating":
+        return None
+    if value == "local":
+        return datetime.now().astimezone().tzinfo
+    if value.upper() in {"UTC", "ETC/UTC", "Z"}:
+        return timezone.utc
+    try:
+        return ZoneInfo(value)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Unknown IANA timezone: {value}. Install the 'calendar' extra for bundled tzdata.") from exc
+
+
+def parse_local(value: str, timezone_name: str = "local") -> datetime:
+    parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M")
+    zone = resolve_timezone(timezone_name)
+    return parsed.replace(tzinfo=zone) if zone is not None else parsed
 
 
 def ics_datetime(value: datetime) -> str:
+    if value.tzinfo is not None:
+        return value.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     return value.strftime("%Y%m%dT%H%M%S")
 
 
@@ -38,6 +66,31 @@ def alarm_block(minutes_before: int | None) -> list[str]:
     ]
 
 
+def event_lines(event: CalendarEvent, now: str) -> list[str]:
+    uid = f"{uuid4()}@daily-work-planner"
+    lines = [
+        "BEGIN:VEVENT",
+        f"UID:{uid}",
+        f"DTSTAMP:{now}",
+        f"DTSTART:{ics_datetime(event.start)}",
+        f"DTEND:{ics_datetime(event.end)}",
+        f"SUMMARY:{escape_ics(event.title)}",
+        f"DESCRIPTION:{escape_ics(event.description)}",
+    ]
+    lines.extend(alarm_block(event.alarm_minutes))
+    lines.append("END:VEVENT")
+    return lines
+
+
+def build_calendar(events: list[CalendarEvent]) -> str:
+    now = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Daily Work Planner//EN", "CALSCALE:GREGORIAN"]
+    for event in events:
+        lines.extend(event_lines(event, now))
+    lines.extend(["END:VCALENDAR", ""])
+    return "\r\n".join(lines)
+
+
 def build_ics(
     title: str,
     start: datetime,
@@ -45,23 +98,7 @@ def build_ics(
     description: str,
     alarm_minutes: int | None = None,
 ) -> str:
-    now = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
-    uid = f"{uuid4()}@daily-work-planner"
-    lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Daily Work Planner//EN",
-        "BEGIN:VEVENT",
-        f"UID:{uid}",
-        f"DTSTAMP:{now}",
-        f"DTSTART:{ics_datetime(start)}",
-        f"DTEND:{ics_datetime(end)}",
-        f"SUMMARY:{escape_ics(title)}",
-        f"DESCRIPTION:{escape_ics(description)}",
-    ]
-    lines.extend(alarm_block(alarm_minutes))
-    lines.extend(["END:VEVENT", "END:VCALENDAR", ""])
-    return "\n".join(lines)
+    return build_calendar([CalendarEvent(title, start, end, description, alarm_minutes)])
 
 
 def main() -> None:
@@ -71,11 +108,12 @@ def main() -> None:
     parser.add_argument("--end", required=True, help="Local end time: YYYY-MM-DDTHH:MM")
     parser.add_argument("--description", default="")
     parser.add_argument("--alarm-minutes", type=int, help="Add a display reminder before the event.")
+    parser.add_argument("--timezone", default="local", help="IANA timezone, 'local', or 'floating'.")
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
-    start = parse_local(args.start)
-    end = parse_local(args.end)
+    start = parse_local(args.start, args.timezone)
+    end = parse_local(args.end, args.timezone)
     content = build_ics(args.title, start, end, args.description, args.alarm_minutes)
     Path(args.output).write_text(content, encoding="utf-8")
     print(args.output)

@@ -45,7 +45,9 @@ work-session/
 ```text
 Goal: Prepare a 5-minute paper-sharing talk from two papers
 Mode: reading
-Planned minutes: 190 (estimated)
+Available minutes: 190
+Required-time estimate: 190
+Availability source: estimated required time
 Estimation source: task inspection
 Hard deadline: 12:10
 ```
@@ -75,6 +77,8 @@ Plan:
 | 10:50-11:42 | Extract next-use output | actionable summary | notes can directly support the next task |
 
 The plan keeps a buffer from `11:42` to `12:10`.
+
+The calendar package contains one session event and three milestone events. Timezone-aware sessions are exported as UTC timestamps for reliable calendar import.
 
 ## 3. Check Progress Mid-Session
 

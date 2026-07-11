@@ -26,8 +26,8 @@ If the budget is small, produce a minimal plan instead of asking many questions.
 ## Workflow
 
 1. Identify the goal, available time, hard deadline, expected output, current-window task text, local repo, and provided files.
-2. If available time is missing, estimate required minutes from the goal, files, detected tasks, work mode, speed profile, review logs, and local memory.
-3. Score feasibility before committing to the plan: complete, deliverable, minimum, or redefine scope.
+2. Keep required-time estimates separate from available time. When a hard deadline exists, calculate the actual start-to-deadline window.
+3. Score feasibility by comparing the actual available window with the required-time estimate: complete, deliverable, minimum, or redefine scope.
 4. Inspect only enough source material to determine scope and priority.
 5. Classify files as primary, reference, optional, or ignore-for-now.
 6. Set hard deadline, soft deadline, buffer, and checkpoint times.
@@ -46,7 +46,7 @@ If the agent can run local Python, prefer the bundled scripts for deterministic 
 - `scripts/checkpoint_session.py`: record done/remaining work and classify delay severity.
 - `scripts/resume_session.py`: create a concise resume card.
 - `scripts/handoff_session.py`: create a handoff and optionally update local memory.
-- `scripts/extract_file_context.py`: extract lightweight context from PDF, DOCX, Markdown, text, and code files.
+- `scripts/extract_file_context.py`: extract lightweight context from PDF, DOC/DOCX, PPTX, XLSX, Markdown, text, and code files.
 - `scripts/classify_work_mode.py`: infer the work mode.
 - `scripts/rank_files.py`: rank files as primary, reference, optional, or ignore-for-now.
 - `scripts/validate_plan.py`: verify deadlines, milestones, acceptance criteria, buffer, fallback, and budget compliance.
@@ -63,5 +63,4 @@ Prefer compact output. A useful plan is better than a perfect plan that delays e
 
 ## Privacy
 
-Prefer local file inspection. Do not upload sensitive user files unless the user explicitly asks and the environment supports that safely. Do not store full documents, papers, source code, or raw current-window text in memory. Local memory should contain only task type, mode, planned minutes, actual minutes, completion summary, filenames, and habit signals.
-
+Prefer local file inspection. Do not upload sensitive user files unless the user explicitly asks and the environment supports that safely. Do not store full documents, papers, source code, or raw current-window text in memory. Sanitize and bound memory fields, keep filenames only, and support list, forget, purge, retention, and export operations.

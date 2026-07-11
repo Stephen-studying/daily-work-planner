@@ -13,3 +13,8 @@ review-log.md
 .daily-work-planner/
 .venv/
 venv/
+build/
+dist/
+*.egg-info/
+.test-install/
+.test-wheel/

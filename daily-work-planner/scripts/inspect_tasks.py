@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import statistics
 import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -130,8 +131,10 @@ def timing_multiplier_for(mode: str, profile_logs: list[str] | None, memory_dir:
     ratios.extend(read_memory_ratios(memory_dir).get(mode, []))
     if not ratios:
         return 1.0
-    average = sum(ratios) / len(ratios)
-    return 1.0 + clamp(average, -0.25, 0.50)
+    robust_ratio = statistics.median(ratios)
+    sample_weight = min(1.0, len(ratios) / 5.0)
+    adjusted = robust_ratio * sample_weight
+    return 1.0 + clamp(adjusted, -0.25, 0.50)
 
 
 def estimate_goal_minutes(
@@ -176,9 +179,36 @@ def estimate_candidate(title: str, source: str, mode: str, speed: str, timing_mu
     return round_to_five(base * SPEED_MULTIPLIERS.get(speed, 1.0) * timing_multiplier)
 
 
-def iter_text_files(root: Path, max_files: int) -> list[Path]:
+def git_text_files(root: Path, max_files: int) -> list[Path] | None:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            capture_output=True,
+            timeout=8,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
     paths: list[Path] = []
-    for path in root.rglob("*"):
+    for raw in sorted(item for item in result.stdout.decode("utf-8", errors="surrogateescape").split("\0") if item):
+        path = root / raw
+        if any(part in IGNORE_DIRS for part in path.parts):
+            continue
+        if path.is_file() and path.suffix.lower() in TEXT_EXTENSIONS:
+            paths.append(path)
+        if len(paths) >= max_files:
+            break
+    return paths
+
+
+def iter_text_files(root: Path, max_files: int) -> list[Path]:
+    tracked = git_text_files(root, max_files)
+    if tracked is not None:
+        return tracked
+    paths: list[Path] = []
+    for path in sorted(root.rglob("*")):
         if len(paths) >= max_files:
             break
         if any(part in IGNORE_DIRS for part in path.parts):
@@ -332,6 +362,7 @@ def inspect_tasks(
     repo: str | Path = ".",
     window_note: str = "",
     goal: str = "",
+    scan_repo: bool = True,
     speed: str = "normal",
     profile_logs: list[str] | None = None,
     memory_dir: str | Path | None = ".daily-work-planner",
@@ -342,7 +373,7 @@ def inspect_tasks(
     profile_logs = profile_logs or []
     tasks = []
     tasks.extend(window_note_tasks(window_note, speed, profile_logs, memory_dir))
-    if root.exists():
+    if scan_repo and root.exists():
         tasks.extend(git_status_tasks(root, speed, profile_logs, memory_dir))
         tasks.extend(marker_tasks(root, speed, profile_logs, memory_dir, max_files, max_markers))
     tasks = dedupe_tasks(tasks)
@@ -355,6 +386,7 @@ def inspect_tasks(
         timing_multiplier=timing_multiplier_for(dominant_mode, profile_logs, memory_dir),
         notes=[
             "Current-window access is represented by --window-note; scripts do not read private OS windows by themselves.",
+            "Repository scanning was enabled." if scan_repo else "Repository scanning was not requested.",
             "Estimates are heuristic and become more accurate after review logs or local memory accumulate.",
         ],
     )

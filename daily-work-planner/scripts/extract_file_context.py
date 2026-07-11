@@ -63,7 +63,7 @@ CODE_EXTENSIONS = {
     ".ps1",
 }
 
-SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | CODE_EXTENSIONS | {".pdf", ".docx"}
+SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | CODE_EXTENSIONS | {".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx"}
 
 
 @dataclass
@@ -76,6 +76,8 @@ class FileContext:
     page_count: int | None = None
     paragraph_count: int | None = None
     table_count: int | None = None
+    slide_count: int | None = None
+    sheet_count: int | None = None
     headings: list[str] = field(default_factory=list)
     code_symbols: list[str] = field(default_factory=list)
     sample: str = ""
@@ -205,6 +207,103 @@ def extract_docx(path: Path, max_chars: int) -> FileContext:
     return context
 
 
+def numbered_ooxml_paths(names: list[str], prefix: str, suffix: str = ".xml") -> list[str]:
+    matched = [name for name in names if name.startswith(prefix) and name.endswith(suffix)]
+
+    def key(value: str) -> tuple[int, str]:
+        match = re.search(r"(\d+)(?=\.xml$)", value)
+        return (int(match.group(1)) if match else 0, value)
+
+    return sorted(matched, key=key)
+
+
+def extract_pptx(path: Path, max_chars: int) -> FileContext:
+    context = base_context(path)
+    context.title = path.stem
+    context.extraction_method = "pptx:zip-xml"
+    slide_samples: list[str] = []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            slide_paths = numbered_ooxml_paths(archive.namelist(), "ppt/slides/slide")
+            context.slide_count = len(slide_paths)
+            for index, slide_path in enumerate(slide_paths, start=1):
+                root = ElementTree.fromstring(archive.read(slide_path))
+                texts = [node.text.strip() for node in root.iter() if node.tag.endswith("}t") and node.text and node.text.strip()]
+                if texts:
+                    context.headings.append(texts[0])
+                    slide_samples.append(f"Slide {index}: {' | '.join(texts)}")
+                if sum(len(item) for item in slide_samples) >= max_chars * 2:
+                    break
+    except (KeyError, zipfile.BadZipFile, ElementTree.ParseError, OSError) as exc:
+        context.warnings.append(f"Could not parse PPTX XML: {exc}")
+    context.headings = context.headings[:12]
+    context.sample = normalize_text("\n".join(slide_samples), max_chars)
+    return context
+
+
+def shared_strings_from_xlsx(archive: zipfile.ZipFile) -> list[str]:
+    if "xl/sharedStrings.xml" not in archive.namelist():
+        return []
+    root = ElementTree.fromstring(archive.read("xl/sharedStrings.xml"))
+    return ["".join(node.itertext()).strip() for node in root if "".join(node.itertext()).strip()]
+
+
+def extract_xlsx(path: Path, max_chars: int) -> FileContext:
+    context = base_context(path)
+    context.title = path.stem
+    context.extraction_method = "xlsx:zip-xml"
+    samples: list[str] = []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = archive.namelist()
+            shared_strings = shared_strings_from_xlsx(archive)
+            sheet_names: list[str] = []
+            if "xl/workbook.xml" in names:
+                workbook = ElementTree.fromstring(archive.read("xl/workbook.xml"))
+                sheet_names = [node.attrib.get("name", "") for node in workbook.iter() if node.tag.endswith("}sheet")]
+            sheet_paths = numbered_ooxml_paths(names, "xl/worksheets/sheet")
+            context.sheet_count = len(sheet_paths)
+            context.headings = [name for name in sheet_names if name][:12]
+            for sheet_index, sheet_path in enumerate(sheet_paths):
+                root = ElementTree.fromstring(archive.read(sheet_path))
+                rows_seen = 0
+                for row in (node for node in root.iter() if node.tag.endswith("}row")):
+                    values: list[str] = []
+                    for cell in (node for node in row if node.tag.endswith("}c")):
+                        cell_type = cell.attrib.get("t")
+                        value_node = next((node for node in cell.iter() if node.tag.endswith("}v")), None)
+                        if cell_type == "inlineStr":
+                            value = "".join(node.text or "" for node in cell.iter() if node.tag.endswith("}t"))
+                        elif value_node is None or value_node.text is None:
+                            value = ""
+                        elif cell_type == "s" and value_node.text.isdigit():
+                            index = int(value_node.text)
+                            value = shared_strings[index] if index < len(shared_strings) else value_node.text
+                        else:
+                            value = value_node.text
+                        if value:
+                            values.append(value.strip())
+                    if values:
+                        label = sheet_names[sheet_index] if sheet_index < len(sheet_names) else f"Sheet {sheet_index + 1}"
+                        samples.append(f"{label}: {' | '.join(values)}")
+                    rows_seen += 1
+                    if rows_seen >= 40 or sum(len(item) for item in samples) >= max_chars * 2:
+                        break
+    except (KeyError, zipfile.BadZipFile, ElementTree.ParseError, OSError) as exc:
+        context.warnings.append(f"Could not parse XLSX XML: {exc}")
+    context.sample = normalize_text("\n".join(samples), max_chars)
+    return context
+
+
+def extract_legacy_office(path: Path) -> FileContext:
+    context = base_context(path)
+    context.title = path.stem
+    context.extraction_method = f"{path.suffix.lower().lstrip('.')}:metadata-only"
+    modern = {".doc": ".docx", ".ppt": ".pptx", ".xls": ".xlsx"}[path.suffix.lower()]
+    context.warnings.append(f"Legacy {path.suffix.lower()} content is not parsed locally; convert it to {modern} for reliable context extraction.")
+    return context
+
+
 def try_extract_pdf_with_library(path: Path, max_chars: int, context: FileContext) -> bool:
     for module_name in ("pypdf", "PyPDF2"):
         try:
@@ -270,6 +369,12 @@ def extract_context(path: Path, max_chars: int) -> FileContext:
         return extract_pdf(path, max_chars)
     if suffix == ".docx":
         return extract_docx(path, max_chars)
+    if suffix == ".pptx":
+        return extract_pptx(path, max_chars)
+    if suffix == ".xlsx":
+        return extract_xlsx(path, max_chars)
+    if suffix in {".doc", ".ppt", ".xls"}:
+        return extract_legacy_office(path)
     if suffix in TEXT_EXTENSIONS or suffix in CODE_EXTENSIONS:
         return extract_text_file(path, max_chars)
     context = base_context(path)
@@ -330,6 +435,10 @@ def render_markdown(contexts: list[FileContext]) -> str:
             lines.append(f"- Paragraphs: {context.paragraph_count}")
         if context.table_count is not None:
             lines.append(f"- Tables: {context.table_count}")
+        if context.slide_count is not None:
+            lines.append(f"- Slides: {context.slide_count}")
+        if context.sheet_count is not None:
+            lines.append(f"- Sheets: {context.sheet_count}")
         if context.headings:
             lines.append("- Headings:")
             for heading in context.headings:

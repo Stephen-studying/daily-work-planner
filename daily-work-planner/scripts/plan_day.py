@@ -69,8 +69,9 @@ def planning_cap(minutes: int) -> int:
     return 20
 
 
-def planning_budget(minutes: int) -> int:
-    return max(1, min(round(minutes * 0.05), planning_cap(minutes)))
+def planning_budget(minutes: int) -> float:
+    """Return a strict 5% planning allowance without rounding above the limit."""
+    return round(min(minutes * 0.05, planning_cap(minutes)), 2)
 
 
 def buffer_minutes(minutes: int, risk: str, extra_percent: float = 0.0) -> int:
@@ -86,7 +87,7 @@ def buffer_minutes(minutes: int, risk: str, extra_percent: float = 0.0) -> int:
         ratio += 0.05
     ratio += max(0.0, extra_percent / 100.0)
     ratio = min(ratio, 0.45)
-    return max(5, round(minutes * ratio))
+    return max(1, round(minutes * ratio))
 
 
 def output_depth(minutes: int) -> str:
@@ -183,12 +184,14 @@ def mode_tasks(mode: str) -> list[tuple[str, str, str]]:
     return common.get(mode, common["mixed"])
 
 
-def allocate_milestones(start: datetime, end: datetime, planning: int, buffer: int, mode: str):
+def allocate_milestones(start: datetime, end: datetime, planning: float, buffer: float, mode: str):
     work_start = start + timedelta(minutes=planning)
     buffer_start = end - timedelta(minutes=buffer)
-    usable = max(15, round((buffer_start - work_start).total_seconds() / 60))
+    usable = max(0.0, (buffer_start - work_start).total_seconds() / 60)
     tasks = mode_tasks(mode)
-    slice_minutes = max(5, usable // len(tasks))
+    if usable < 15:
+        tasks = [tasks[0], tasks[-1]]
+    slice_minutes = usable / len(tasks) if tasks else 0.0
     milestones = []
     cursor = work_start
     for index, (task, deliverable, criteria) in enumerate(tasks):
@@ -202,13 +205,20 @@ def fmt_time(value: datetime) -> str:
     return value.strftime("%H:%M")
 
 
+def fmt_minutes(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else f"{value:.2f}".rstrip("0").rstrip(".")
+
+
 def generate_plan(config: PlanConfig) -> str:
     hard = config.hard_deadline or (config.start + timedelta(minutes=config.minutes))
+    session_end = min(config.start + timedelta(minutes=config.minutes), hard)
     planning = planning_budget(config.minutes)
-    buffer = buffer_minutes(config.minutes, config.risk, config.buffer_extra_percent)
-    soft = hard - timedelta(minutes=buffer)
+    requested_buffer = buffer_minutes(config.minutes, config.risk, config.buffer_extra_percent)
+    max_buffer = max(0.0, config.minutes - planning - 1.0)
+    buffer = min(float(requested_buffer), max_buffer)
+    soft = session_end - timedelta(minutes=buffer)
     mode_label = MODE_LABELS.get(config.mode, MODE_LABELS["mixed"])
-    milestones, buffer_start = allocate_milestones(config.start, hard, planning, buffer, config.mode)
+    milestones, buffer_start = allocate_milestones(config.start, session_end, planning, buffer, config.mode)
     depth = output_depth(config.minutes)
 
     lines = [
@@ -217,10 +227,11 @@ def generate_plan(config: PlanConfig) -> str:
         f"- Goal: {config.goal}",
         f"- Mode: {mode_label}",
         f"- Output depth: {depth}",
-        f"- Planning budget: {planning} min (<= 5% with cap)",
+        f"- Planning budget: {fmt_minutes(planning)} min (strictly <= 5% with cap)",
+        f"- Session end: {fmt_time(session_end)}",
         f"- Soft deadline: {fmt_time(soft)}",
         f"- Hard deadline: {fmt_time(hard)}",
-        f"- Buffer: {buffer} min ({fmt_time(buffer_start)}-{fmt_time(hard)})",
+        f"- Buffer: {fmt_minutes(buffer)} min ({fmt_time(buffer_start)}-{fmt_time(session_end)})",
         f"- Minimum deliverable: a usable version of the core goal before {fmt_time(soft)}",
         "",
         "## Milestones",
@@ -230,7 +241,7 @@ def generate_plan(config: PlanConfig) -> str:
     ]
     if config.buffer_extra_percent > 0:
         reason = f" ({config.buffer_reason})" if config.buffer_reason else ""
-        lines.insert(9, f"- Adaptive buffer adjustment: +{config.buffer_extra_percent:.0f}%{reason}")
+        lines.insert(10, f"- Adaptive buffer adjustment: +{config.buffer_extra_percent:.0f}%{reason}")
     for start, end, task, deliverable, criteria in milestones:
         lines.append(f"| {fmt_time(start)}-{fmt_time(end)} | {task} | {deliverable} | {criteria} |")
 

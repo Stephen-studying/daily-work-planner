@@ -7,6 +7,8 @@ Use memory to improve future estimates and preserve task-level lessons, not to a
 - Store local task memory in `.daily-work-planner/` by default.
 - Keep `.daily-work-planner/` out of Git unless the user explicitly wants to share anonymized examples.
 - Write `memory.jsonl` for structured history and `MEMORY.md` for a compact human-readable summary.
+- Assign every new entry an ID and schema version.
+- Bound and redact free-text fields before writing them.
 
 ## What To Record
 
@@ -33,3 +35,10 @@ Use memory to improve future estimates and preserve task-level lessons, not to a
 2. Record a concise completion summary with `scripts/task_memory.py`.
 3. Keep memory local and private by default.
 4. Use the memory profile during later `inspect` or `start` runs.
+
+## Memory Lifecycle
+
+- Use `--list` to inspect what is stored.
+- Use `--forget-id` to remove one entry.
+- Use `--purge-before` or `--retain-days` to enforce retention.
+- Use `--export` only when the user explicitly wants a private sanitized export.

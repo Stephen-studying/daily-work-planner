@@ -8,10 +8,18 @@ force=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --agent)
+      if [ "$#" -lt 2 ]; then
+        echo "--agent requires a value." >&2
+        exit 2
+      fi
       agent="$2"
       shift 2
       ;;
     --dest)
+      if [ "$#" -lt 2 ]; then
+        echo "--dest requires a path." >&2
+        exit 2
+      fi
       destination="$2"
       shift 2
       ;;
@@ -20,7 +28,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: sh install.sh [--agent codex|generic] [--dest PATH] [--force]"
+      echo "Usage: sh install.sh [--agent codex|claude|gemini|generic] [--dest PATH] [--force]"
       exit 0
       ;;
     *)
@@ -31,20 +39,21 @@ while [ "$#" -gt 0 ]; do
 done
 
 case "$agent" in
-  codex|generic)
+  codex|claude|gemini|generic)
     ;;
   *)
-    echo "Unknown agent: $agent. Expected codex or generic." >&2
+    echo "Unknown agent: $agent. Expected codex, claude, gemini, or generic." >&2
     exit 2
     ;;
 esac
 
 if [ -z "$destination" ]; then
-  if [ "$agent" = "codex" ]; then
-    destination="${CODEX_HOME:-$HOME/.codex}/skills"
-  else
-    destination="${AGENT_SKILLS_HOME:-$HOME/.agent-skills}"
-  fi
+  case "$agent" in
+    codex) destination="${CODEX_HOME:-$HOME/.codex}/skills" ;;
+    claude) destination="$HOME/.claude/skills" ;;
+    gemini) destination="${GEMINI_CLI_HOME:-$HOME}/.gemini/skills" ;;
+    generic) destination="${AGENT_SKILLS_HOME:-$HOME/.agents/skills}" ;;
+  esac
 fi
 
 repo_root="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -80,13 +89,13 @@ cp -R "$source_dir" "$target"
 echo "Installed Daily Work Planner skill for '$agent' to:"
 echo "$target"
 echo ""
-if [ "$agent" = "codex" ]; then
-  echo 'Restart Codex, then use: Use $daily-work-planner to plan my work session.'
-else
-  echo "Point your agent at one of these entrypoints:"
-  echo "  - $target/AGENTS.md  (generic agent instructions)"
-  echo "  - $target/SKILL.md   (OpenAI/Codex skill format)"
-  echo ""
-  echo "If your agent supports local tools, allow Python to run scripts from:"
-  echo "  $target/scripts"
-fi
+case "$agent" in
+  codex) echo 'Restart Codex, then use: Use $daily-work-planner to plan my work session.' ;;
+  claude) echo 'Start or reload Claude Code, then use /daily-work-planner or ask it to plan a work session.' ;;
+  gemini) echo 'In Gemini CLI run /skills reload, then ask it to plan a work session.' ;;
+  generic)
+    echo "Point your agent at one of these entrypoints:"
+    echo "  - $target/AGENTS.md  (generic agent instructions)"
+    echo "  - $target/SKILL.md   (Agent Skills format)"
+    ;;
+esac

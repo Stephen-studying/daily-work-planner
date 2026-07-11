@@ -1,6 +1,6 @@
 ---
 name: daily-work-planner
-description: Plan a focused work session before execution begins, inspect current/local open tasks, estimate required time when duration is missing, score feasibility, checkpoint progress, resume unfinished sessions, create handoffs, and record local task memory after completion. Use when the user provides a goal, files, available time, deadlines, current-window task text, a local repository, or asks for a realistic session plan with soft and hard deadlines, milestones, acceptance criteria, buffers, fallback scope, repo task triage, speed-adjusted estimates, feasibility scoring, rescheduling checkpoints, resume cards, handoff summaries, TXT/DOCX/ICS outputs, review logs, or usage-habit memory for work involving PDFs, Word documents, spreadsheets, notes, code, papers, exams, writing, presentations, or project work.
+description: Plan a focused work session before execution begins, inspect current/local open tasks, estimate required time, score feasibility against the actual deadline window, checkpoint progress, resume unfinished sessions, create handoffs, and record private local task memory. Use when the user asks to start, schedule, estimate, resume, or replan a work session with goals, files, available time, deadlines, current-window notes, or a local repository; support milestones, acceptance criteria, buffers, fallback scope, repo task triage, speed-adjusted estimates, feasibility scoring, TXT/DOCX/ICS outputs, review logs, and habit memory for documents, code, study, research, presentations, data, or project work. Do not invoke merely because files or a repository are present when the user wants the substantive task executed rather than planned.
 ---
 
 # Daily Work Planner
@@ -29,10 +29,10 @@ If the planning budget is small, produce a minimal plan instead of asking many q
 ## Workflow
 
 1. Identify the task goal, current-window task text if present, available time, hard deadline, expected output, local repo, and provided files.
-2. If the user did not provide available time, estimate required minutes from the current task, local repo signals, file count, work mode, review logs, and local memory. Use `scripts/inspect_tasks.py` for deterministic task intake.
-3. Score feasibility before committing to the plan. Use `scripts/feasibility_score.py` to choose complete, deliverable, minimum, or redefine scope.
+2. Estimate required minutes separately from available minutes. If a hard deadline exists, calculate the actual start-to-deadline window; never substitute the required-time estimate for available time.
+3. Score feasibility by comparing the actual available window with the required-time estimate. Use `scripts/feasibility_score.py` to choose complete, deliverable, minimum, or redefine scope.
 4. Calculate planning budget and choose output depth: quick, standard, or full.
-5. Inspect only enough source material to determine scope and priority. Use `scripts/extract_file_context.py` for local PDFs, DOCX files, Markdown, text, and code when deterministic file context is useful.
+5. Inspect only enough source material to determine scope and priority. Use `scripts/extract_file_context.py` for local PDFs, DOC/DOCX, PPTX, XLSX, Markdown, text, and code when deterministic file context is useful.
 6. Choose or classify the work mode. Use `scripts/classify_work_mode.py` when the mode is unclear.
 7. Classify files as primary, reference, optional, or ignore-for-now. Use `scripts/rank_files.py` when multiple files are provided.
 8. Set hard deadline, soft deadline, buffers, and checkpoint times.
@@ -44,7 +44,7 @@ If the planning budget is small, produce a minimal plan instead of asking many q
 14. At the end, use `scripts/handoff_session.py` to create a handoff and optionally write local memory.
 15. Validate the plan with `scripts/validate_plan.py` when a durable plan is being saved or shared.
 16. For complete work-session packages, persist `session.json` and update it through `scripts/session_state.py`.
-17. After completion or review, record a local memory entry with `scripts/task_memory.py` when the user wants task history, estimate calibration, or habit memory.
+17. After completion or review, record a sanitized local memory entry with `scripts/task_memory.py` when the user wants task history, estimate calibration, or habit memory. Support list, forget, purge, retention, and export operations.
 18. Output the plan in a compact form the user can execute immediately.
 
 ## Source Handling
@@ -106,7 +106,7 @@ Load these only when needed:
 Use scripts when deterministic output is helpful:
 
 - `scripts/plan_day.py`: create a Markdown work-session plan from start time, total minutes, mode, goal, and optional deadline.
-- `scripts/extract_file_context.py`: extract lightweight local context from PDF, DOCX, Markdown, text, and code files for priority decisions.
+- `scripts/extract_file_context.py`: extract lightweight local context from PDF, DOC/DOCX, PPTX, XLSX, Markdown, text, and code files for priority decisions.
 - `scripts/inspect_tasks.py`: inspect current-window notes and local repositories for open tasks, then estimate speed-adjusted required minutes.
 - `scripts/feasibility_score.py`: score whether the work fits the time box and choose complete, deliverable, minimum, or redefine scope.
 - `scripts/classify_work_mode.py`: infer the most likely work mode from the goal and file names.
@@ -114,7 +114,7 @@ Use scripts when deterministic output is helpful:
 - `scripts/validate_plan.py`: check that a plan includes deadlines, milestones, acceptance criteria, buffer, fallback, and budget compliance.
 - `scripts/start_session.py`: generate a full work-session package with consolidated `work_session.txt`, `work_session.docx`, `session.ics`, and `session.json`; use `--split-files` to also write separate helper files.
 - `scripts/make_todo.py`: convert a milestone table into a todo.txt style checklist.
-- `scripts/make_ics.py`: create a simple calendar `.ics` file from a planned session or milestone, optionally with a display reminder.
+- `scripts/make_ics.py`: create timezone-safe calendar `.ics` events for the session and its milestones, optionally with a display reminder.
 - `scripts/report_writer.py`: write consolidated planning reports as TXT and DOCX without third-party dependencies.
 - `scripts/update_review_log.py`: append planned-vs-actual records to a Markdown review log.
 - `scripts/reschedule_session.py`: rebuild the remaining work plan after checkpoint slippage.
@@ -123,7 +123,7 @@ Use scripts when deterministic output is helpful:
 - `scripts/handoff_session.py`: create an end-of-session handoff and optionally update local memory.
 - `scripts/estimate_profile.py`: summarize review logs to calibrate future time estimates.
 - `scripts/session_state.py`: create, inspect, transition, and review durable `session.json` state.
-- `scripts/task_memory.py`: append local task memory and generate a private `MEMORY.md` summary for future estimates and habit signals.
+- `scripts/task_memory.py`: append sanitized local task memory, generate a private summary, and list, forget, purge, retain, or export entries.
 
 ## Output Requirements
 

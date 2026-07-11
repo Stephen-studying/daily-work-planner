@@ -8,8 +8,9 @@
 ![Codex Skill](https://img.shields.io/badge/Codex-Skill-111827?style=for-the-badge)
 ![Agent Portable](https://img.shields.io/badge/Agent-Portable-DB2777?style=for-the-badge)
 ![Local First](https://img.shields.io/badge/Local--First-Privacy-0F766E?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.2.0-7C3AED?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-2563EB?style=for-the-badge)
+[![Tests](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml)
 
 **一个可安装到 Codex 和其他本地 agent 的工作会话预检系统。**
 
@@ -100,7 +101,7 @@ flowchart LR
 | 阶段 | 可以做什么 |
 |---|---|
 | 输入 | 接收目标、文件、deadline、当前窗口备注、本地仓库状态、复盘日志和本地记忆。 |
-| 检查 | 从 PDF、DOCX、Markdown、文本和代码文件中提取轻量上下文。 |
+| 检查 | 从 PDF、DOC/DOCX、PPTX、XLSX、Markdown、文本和代码文件中提取轻量上下文。 |
 | 任务识别 | 从 `git status`、TODO/FIXME、Markdown 未完成清单和粘贴的任务文本中识别剩余工作。 |
 | 自动估时 | 根据任务类型、文件数量、用户速度、复盘历史和本地记忆估算所需时长。 |
 | 计划生成 | 生成软硬 deadline、里程碑、验收标准、buffer 和最低可交付版本。 |
@@ -131,7 +132,7 @@ flowchart LR
 |---|---|
 | `work_session.txt` | 人类可读的会话计划，包含任务、deadline、里程碑和降级方案。 |
 | `work_session.docx` | Word 版本，方便分享、打印或归档。 |
-| `session.ics` | 带提醒的日历事件。 |
+| `session.ics` | 带时区、提醒和里程碑的日历事件。 |
 | `session.json` | 持久状态文件，用于 checkpoint、resume、reschedule、handoff 和 memory。 |
 
 计划内容本身可以包括：
@@ -154,7 +155,8 @@ flowchart LR
 |---|---|
 | 当前窗口任务识别 | 通过 `--window-note` 输入当前任务文本。 |
 | 本地仓库任务识别 | 从 `git status`、TODO/FIXME 和 Markdown 未完成清单中提取任务。 |
-| 自动估时 | 未提供工作时长时，根据任务、文件、速度、复盘日志和本地记忆估算。 |
+| 自动估时 | 将预计所需时间与硬截止窗口分开计算，再根据速度、复盘日志和本地记忆校准。 |
+| Office 文件上下文 | 本地读取 PDF、DOC/DOCX、PPTX、XLSX、Markdown、文本和代码的轻量上下文。 |
 | 可行性评分 | 判断适合完整完成、可交付完成、保命完成还是重新定义范围。 |
 | 执行中 checkpoint | 记录已完成和剩余任务，判断延误等级。 |
 | resume card | 下次继续时告诉你从哪里开始。 |
@@ -216,28 +218,32 @@ sh ./install.sh --agent codex --force
 - macOS/Linux 默认：`~/.codex/skills/daily-work-planner`
 - 如果设置了 `CODEX_HOME`：`$CODEX_HOME/skills/daily-work-planner`
 
-### 方式 3：安装到其他 agent
+### 方式 3：安装到 Claude Code、Gemini CLI 或其他 agent
 
-当你的 agent 有自己的 skill 目录或指令库目录时，使用 `generic` 模式：
+安装器会自动选择各客户端能够发现的用户级 skill 目录：
 
-Windows PowerShell：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent generic -Destination "$env:USERPROFILE\.agent-skills" -Force
-```
+| Agent | Windows 命令 | 默认目录 |
+|---|---|---|
+| Claude Code | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent claude -Force` | `%USERPROFILE%\.claude\skills` |
+| Gemini CLI | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent gemini -Force` | `%USERPROFILE%\.gemini\skills` |
+| 通用 Agent Skills 客户端 | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent generic -Force` | `%USERPROFILE%\.agents\skills` |
 
 macOS / Linux：
 
 ```bash
-sh ./install.sh --agent generic --dest "$HOME/.agent-skills" --force
+sh ./install.sh --agent claude --force
+sh ./install.sh --agent gemini --force
+sh ./install.sh --agent generic --force
 ```
+
+仍然可以用 `-Destination` 或 `--dest` 指定自定义目录。
 
 然后让你的 agent 读取下面其中一个入口：
 
 | 文件 | 适用情况 |
 |---|---|
-| `.agent-skills/daily-work-planner/AGENTS.md` | agent 支持通用指令文件。 |
-| `.agent-skills/daily-work-planner/SKILL.md` | agent 能理解 OpenAI/Codex 风格 skill。 |
+| `.agents/skills/daily-work-planner/AGENTS.md` | agent 支持通用指令文件。 |
+| `.agents/skills/daily-work-planner/SKILL.md` | agent 能理解 Agent Skills 格式。 |
 
 也可以设置 `AGENT_SKILLS_HOME`，这样就不用每次传 `-Destination` / `--dest`。
 
@@ -256,9 +262,13 @@ Use $daily-work-planner to plan my next 2-hour work session.
 如果还想使用命令行工具，可以在仓库根目录执行：
 
 ```powershell
-python -m pip install -e .
+python -m pip install .
 python -m daily_work_planner --help
+python -m daily_work_planner --version
 ```
+
+需要更可靠的 PDF 文本提取时，可以安装可选依赖：`python -m pip install ".[pdf]"`。
+如果系统缺少 IANA 时区数据库，可安装 `python -m pip install ".[calendar]"`；`local`、`UTC` 和 `floating` 不需要额外依赖。
 
 识别当前仓库仍存在的任务并估时：
 
@@ -277,6 +287,8 @@ python -m daily_work_planner inspect --window-note "修复登录 bug`n更新 REA
 ```powershell
 python -m daily_work_planner start --goal "完成当前代码任务" --start 09:00 --scan-repo --repo . --speed normal --output-dir .\work-session
 ```
+
+如果提供了 `--hard-deadline` 但没有提供 `--minutes`，Skill 会把开始时间到硬截止时间之间的窗口作为真实可用时间，并把预计所需时间单独用于判断完整版、可交付版、最低版或延期。
 
 先判断任务是否可行：
 
@@ -299,7 +311,7 @@ python -m daily_work_planner resume --session .\work-session\session.json
 结束时生成交接包：
 
 ```powershell
-python -m daily_work_planner handoff --session .\work-session\session.json --completed "完成任务识别优化" --remaining "发布 v1.2 标签" --actual-minutes 145 --remember
+python -m daily_work_planner handoff --session .\work-session\session.json --completed "完成任务识别优化" --remaining "发布 v1.3 标签" --actual-minutes 145 --remember
 ```
 
 提供明确时长时仍然可以按原方式使用：
@@ -342,26 +354,39 @@ python -m daily_work_planner remember --session .\work-session\session.json --ac
 
 这个目录默认加入 `.gitignore`，因为它可能包含个人使用习惯和任务历史，不应默认上传到 GitHub。
 
+记忆可以直接查看、删除、清理和导出：
+
+```powershell
+python -m daily_work_planner remember --list
+python -m daily_work_planner remember --forget-id ENTRY_ID
+python -m daily_work_planner remember --purge-before 2026-01-01
+python -m daily_work_planner remember --export .\private-memory-export.json
+```
+
 ## 隐私边界
 
 Daily Work Planner 默认本地优先：
 
 - 不主动上传用户文件；
 - 不把完整文档、论文、代码或当前窗口原文写入记忆；
-- 记忆只保存目标、模式、预计用时、实际用时、完成摘要、文件名和习惯信号；
+- 记忆字段会限制长度并脱敏，只保存文件名而不是完整路径，同时支持查看、删除、过期清理和导出；
 - `.daily-work-planner/` 默认不提交到 Git。
 
 ## 后续路线
 
-- 支持更多 Office、科研和课程资料格式；
+- 为扫描 PDF 和旧 Office 文件增加可选 OCR/转换适配器；
 - 为不熟悉命令行的用户提供可选 GUI 包装；
-- 根据多次复盘进一步校准个人估时；
+- 输出 P50/P80 估时范围，并支持任务依赖和关键路径；
 - 增加实验记录、文献综述、基金申请、面试准备等工作模式；
-- 导出到更多任务管理器和日历系统。
+- 在明确授权后双向同步任务管理器和日历系统。
 
 ## 不做什么
 
 它不试图替代日历软件、长期项目管理工具或深度文档总结器。它的目标是让你更快开始工作，让进度可检查，并在计划延误时保住核心产出。
+
+## 贡献与安全
+
+开发与测试要求见 [CONTRIBUTING.md](CONTRIBUTING.md)，漏洞报告方式见 [SECURITY.md](SECURITY.md)，版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## License
 

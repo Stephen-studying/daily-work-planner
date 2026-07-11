@@ -4,13 +4,45 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Run tests
+          python-version: ${{ matrix.python-version }}
+      - name: Install built package
+        run: python -m pip install .
+      - name: Run unit tests
         run: python -B -m unittest discover -s tests
+      - name: Verify installed CLI
+        run: |
+          python -m daily_work_planner --version
+          python -m daily_work_planner start --goal "Write a complete final report and run tests" --start 09:00 --hard-deadline 10:00 --timezone UTC --output-dir ci-session
+          python -c "import json, pathlib; d=json.loads(pathlib.Path('ci-session/session.json').read_text(encoding='utf-8')); assert d['planned_minutes'] == 60; assert d['feasibility']['estimated_minutes'] > 60; assert d['feasibility']['recommended_scope'] != 'complete'"
+      - name: Smoke test PowerShell installer
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: powershell
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "gemini-skills"
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Agent gemini -Destination $target -Force
+          if (-not (Test-Path (Join-Path $target "daily-work-planner\SKILL.md"))) { throw "Skill install failed" }
+      - name: Smoke test POSIX installer
+        if: runner.os == 'Linux' && matrix.python-version == '3.12'
+        shell: sh
+        run: |
+          sh ./install.sh --agent claude --dest "$RUNNER_TEMP/claude-skills" --force
+          test -f "$RUNNER_TEMP/claude-skills/daily-work-planner/SKILL.md"
