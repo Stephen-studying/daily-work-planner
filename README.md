@@ -1,22 +1,22 @@
-# Daily Work Planner
-
 <div align="center">
 
-[简体中文](README.zh-CN.md) | English
+# ⏱️ daily-work-planner
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Codex Skill](https://img.shields.io/badge/Codex-Skill-111827?style=for-the-badge)
-![Agent Portable](https://img.shields.io/badge/Agent-Portable-DB2777?style=for-the-badge)
-![Local First](https://img.shields.io/badge/Local--First-Privacy-0F766E?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=for-the-badge)
-![License](https://img.shields.io/badge/license-MIT-2563EB?style=for-the-badge)
+### 科研与复杂任务工作会话规划器
+
+**把模糊目标、散落文件和截止时间，转换成可执行、可检查、可恢复的工作会话。**
+
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-daily--work--planner-4F46E5)](daily-work-planner/SKILL.md)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Tests](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml)
+[![Local First](https://img.shields.io/badge/core-local--first-0F766E)](#privacy-model)
+[![License](https://img.shields.io/badge/license-MIT-F59E0B)](LICENSE)
 
-**A portable work-session preflight system for Codex and other local agents.**
-
-Turn scattered files, vague tasks, current-window notes, repo TODOs, and deadlines into a focused work session with milestones, acceptance criteria, buffers, checkpoints, handoff notes, and local memory.
+[快速理解](#why-this-exists) · [核心能力](#feature-map) · [快速开始](#quick-start-case) · [安装](#installation) · [中文说明](README.zh-CN.md)
 
 </div>
+
+---
 
 ## Why This Exists
 
@@ -84,17 +84,9 @@ See the full walkthrough: [examples/quick-start-case.md](examples/quick-start-ca
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    A["Goal, files, repo tasks, window notes"] --> B["Task inspection"]
-    B --> C["Duration estimate"]
-    C --> D["Feasibility score"]
-    D --> E["Session plan"]
-    E --> F["Checkpoint"]
-    F --> G["Resume or reschedule"]
-    G --> H["Handoff"]
-    H --> I["Local memory"]
-```
+> **① Inspect** → **② Estimate** → **③ Plan** → **④ Checkpoint** → **⑤ Handoff**
+>
+> Context and tasks · duration and feasibility · milestones and buffer · delay adaptation · resume and local memory
 
 ## Feature Map
 
