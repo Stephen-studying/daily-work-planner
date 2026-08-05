@@ -6,238 +6,191 @@
 
 **把模糊目标、散落文件和截止时间，转换成可执行、可检查、可恢复的工作会话。**
 
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-daily--work--planner-4F46E5)](daily-work-planner/SKILL.md)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Tests](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml)
-[![Local First](https://img.shields.io/badge/core-local--first-0F766E)](#privacy-model)
-[![License](https://img.shields.io/badge/license-MIT-F59E0B)](LICENSE)
+简体中文 · [英文版](README.en.md)
 
-[快速理解](#why-this-exists) · [核心能力](#feature-map) · [快速开始](#quick-start-case) · [安装](#installation) · [中文说明](README.zh-CN.md)
+[![智能体技能](https://img.shields.io/badge/%E7%B1%BB%E5%9E%8B-%E6%99%BA%E8%83%BD%E4%BD%93%E6%8A%80%E8%83%BD-4F46E5)](daily-work-planner/SKILL.md)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![测试](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml)
+[![本地优先](https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-%E6%9C%AC%E5%9C%B0%E4%BC%98%E5%85%88-0F766E)](#隐私边界)
+[![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-F59E0B)](LICENSE)
+
+[快速理解](#为什么需要它) · [核心能力](#能力地图) · [快速案例](#快速案例) · [安装](#安装方式) · [隐私边界](#隐私边界)
 
 </div>
 
 ---
 
-## Why This Exists
+## 为什么需要它
 
-Most work does not start cleanly. You may know that you need to read papers, revise a Word document, finish a report, debug code, prepare slides, or clean up a repository, but not know what to do first, how long it will take, or what to protect if time runs out.
+很多工作不是从清晰任务开始的。你可能只知道今天要读论文、改 Word、写报告、调代码、做 PPT、清理仓库，但不知道第一步该做什么、到底需要多久、时间不够时应该保住什么。
 
-Daily Work Planner is built for that exact moment before execution begins.
+Daily Work Planner 就用于这个“正式开始工作前”的阶段。
 
-It is not a calendar app and it is not a generic daily todo list. It answers three practical questions:
+它不是日历软件，也不是普通每日待办清单。它主要回答三个现实问题：
 
-| Question | Planner answer |
+| 问题 | 技能给出的答案 |
 |---|---|
-| What should I do first? | A first action based on the goal, files, current tasks, and available time. |
-| What counts as done? | Milestones with acceptance criteria, not vague steps like "continue working". |
-| What if time is not enough? | A minimum deliverable, fallback scope, buffer, and checkpoint response. |
+| 我现在应该先做什么？ | 根据目标、文件、当前任务和可用时间生成第一行动。 |
+| 做到什么程度才算完成？ | 每个阶段都有验收标准，而不是只写“继续做”。 |
+| 时间不够怎么办？ | 提前定义最低可交付版本、降级范围、缓冲时间 和 检查点 应对。 |
 
-## Core Rule
+## 核心原则
 
-Planning should accelerate execution. Daily Work Planner limits the planning step to at most 5% of the available work time, with a hard cap:
+规划必须服务执行。默认规划时间不超过总可用工作时间的 5%，并设置绝对上限：
 
-| Total work time | Planning cap |
+| 总工作时间 | 规划上限 |
 |---|---:|
-| <= 60 min | 3 min |
-| 61-240 min | 8 min |
-| 241-480 min | 15 min |
-| > 480 min or multi-day | 20 min |
+| <= 60 分钟 | 3 分钟 |
+| 61-240 分钟 | 8 分钟 |
+| 241-480 分钟 | 15 分钟 |
+| > 480 分钟或跨天 | 20 分钟 |
 
-If the budget is small, the skill creates a minimal plan instead of asking many questions.
+如果用户没有告诉 技能要做多久，技能会根据目标、文件、当前任务、本地仓库状态、用户速度、复盘日志和本地记忆估算所需时间。
 
-## Quick Start Case
+## 快速案例
 
-Suppose you are about to prepare a 5-minute paper-sharing talk and only know the current tasks:
+假设你要准备一个 5 分钟论文分享，但你还没想好要做多久，只知道当前有这些任务：
 
 ```text
-Read two paper abstracts
-Draft a 6-slide outline
-Create a 5-minute talk checklist
+阅读两篇论文摘要
+整理 6 页汇报提纲
+列出 5 分钟讲稿检查清单
 ```
 
-Run the planner without giving a duration:
+你可以不提供 `--minutes`，直接让 技能自己估时：
 
 ```powershell
-python -m daily_work_planner start --goal "Prepare a 5-minute paper-sharing talk from two papers" --start 09:00 --window-note "Read two paper abstracts`nDraft a 6-slide outline`nCreate a 5-minute talk checklist" --speed normal --output-dir .\work-session
+python -m daily_work_planner start --goal "准备一个 5 分钟论文分享" --start 09:00 --window-note "阅读两篇论文摘要`n整理 6 页汇报提纲`n列出 5 分钟讲稿检查清单" --speed normal --output-dir .\work-session
 ```
 
-Daily Work Planner estimates the session and turns that into a concrete plan:
+技能会把模糊任务变成一个可执行工作会话：
 
-| Decision | Result |
+| 判断项 | 结果 |
 |---|---|
-| Detected tasks | 3 current-window tasks |
-| Estimated duration | 190 min |
-| Feasibility | 77/100, high, complete scope |
-| Soft / hard deadline | 11:42 / 12:10 |
-| Buffer | 28 min |
-| First action | Scan source material |
+| 识别到的任务 | 3 个当前任务 |
+| 预计时长 | 约 190 分钟 |
+| 可行性 | 高，建议完整完成 |
+| 软 / 硬 截止时间 | 约 11:42 / 12:10 |
+| 缓冲时间 | 约 28 分钟 |
+| 第一动作 | 先扫描材料，确定必读和可跳过部分 |
 
-During the session:
+执行中可以记录 检查点：
 
 ```powershell
-python -m daily_work_planner checkpoint --session .\work-session\session.json --now 10:15 --done "Read two paper abstracts" --remaining "Draft a 6-slide outline" --remaining "Create a 5-minute talk checklist"
+python -m daily_work_planner 检查点 --session .\work-session\session.json --now 10:15 --done "阅读两篇论文摘要" --remaining "整理 6 页汇报提纲" --remaining "列出 5 分钟讲稿检查清单"
 ```
 
-The checkpoint reports whether the delay is light, medium, or severe, then recommends whether to compress buffer, drop optional scope, or switch to the minimum deliverable. Later, `resume` tells the user where to continue, and `handoff --remember` records planned-vs-actual timing for future estimates.
+它会判断延误是轻微、中等还是严重，并建议压缩 缓冲时间、砍掉可选内容，或切换到最低可交付版本。之后可以用 `resume` 生成续做卡片，用 `handoff --remember` 生成交接包并记录实际用时，后续估时会更准。
 
-See the full walkthrough: [examples/quick-start-case.md](examples/quick-start-case.md).
+完整案例见：[examples/quick-start-case.md](examples/quick-start-case.md)。
 
-## How It Works
+## 工作流程
 
-> **① Inspect** → **② Estimate** → **③ Plan** → **④ Checkpoint** → **⑤ Handoff**
+> **① 检查任务** → **② 估算时间** → **③ 制定计划** → **④ 检查进度** → **⑤ 交接恢复**
 >
-> Context and tasks · duration and feasibility · milestones and buffer · delay adaptation · resume and local memory
+> 任务与文件 · 时长与可行性 · 里程碑与缓冲 · 延误调整 · 恢复与本地记忆
 
-## Feature Map
+## 能力地图
 
-| Phase | What it can do |
+| 阶段 | 可以做什么 |
 |---|---|
-| Intake | Accept goals, files, deadlines, current-window notes, local repo state, review logs, and local memory. |
-| Inspection | Extract lightweight context from PDF, DOC/DOCX, PPTX, XLSX, Markdown, text, and code files. |
-| Task triage | Detect open work from `git status`, Git-aware TODO/FIXME scanning, Markdown checkboxes, and pasted task notes. |
-| Estimation | Keep required-time estimates separate from the actual deadline window and calibrate with speed, history, and memory. |
-| Planning | Create soft/hard deadlines, milestone tables, acceptance criteria, buffer, and minimum deliverable scope. |
-| Validation | Check that the plan has deadlines, milestones, acceptance criteria, buffer, fallback, and budget compliance. |
-| Execution | Record checkpoints, classify delay severity, reschedule remaining work, and generate resume cards. |
-| Finish | Create handoff summaries, planned-vs-actual review logs, and private local task memory. |
+| 输入 | 接收目标、文件、截止时间、当前窗口备注、本地仓库状态、复盘日志和本地记忆。 |
+| 检查 | 从 PDF、DOC/DOCX、PPTX、XLSX、Markdown、文本和代码文件中提取轻量上下文。 |
+| 任务识别 | 从 `git status`、TODO/FIXME、Markdown 未完成清单和粘贴的任务文本中识别剩余工作。 |
+| 自动估时 | 根据任务类型、文件数量、用户速度、复盘历史和本地记忆估算所需时长。 |
+| 计划生成 | 生成软硬 截止时间、里程碑、验收标准、缓冲时间 和最低可交付版本。 |
+| 计划校验 | 检查 截止时间、里程碑、验收标准、缓冲时间、降级方案和 5% 规划预算是否齐全。 |
+| 执行中 | 记录 检查点，判断延误等级，重排剩余任务，生成续做卡片。 |
+| 结束后 | 生成 handoff、预计 vs 实际复盘，并写入私有本地任务记忆。 |
 
-## Work Modes
+## 工作模式
 
-| Mode | Typical output |
+| 模式 | 重点输出 |
 |---|---|
-| Deep writing | Section structure, argument milestones, citation gaps, revision acceptance criteria. |
-| Fast reading | Must-read sections, skim/skip boundaries, structured notes, next-use summary. |
-| Code development | Minimum runnable version, changed files, tests, debugging order, risk checkpoints. |
-| Document revision | Main document, format rules, references, figures, export checklist. |
-| PPT production | Slide count, story flow, figure priority, speaker-note checkpoint, minimum deck. |
-| Exam review | Topic priority, weak points, recall checks, problem practice, last-hour fallback. |
-| Data organization | Source files, table structure, naming, chart outputs, anomaly checks. |
-| Research planning | Source triage, reading path, synthesis output, evidence map. |
-| Admin paperwork | Required fields, attachments, submission checklist, deadline buffer. |
-| Repository cleanup | Dirty files, TODOs, tests, commit-ready scope, handoff state. |
+| 深度写作 | 章节结构、论证链条、引用缺口、修改验收标准。 |
+| 快速阅读 | 必读范围、跳读边界、结构化笔记、后续可用摘要。 |
+| 代码开发 | 最小可运行版本、相关文件、测试方法、调试顺序。 |
+| 文档修改 | 主文档、格式规范、参考文献、图表编号、导出检查。 |
+| PPT 制作 | 页数控制、汇报逻辑、图表优先级、讲稿 检查点、最低可展示版本。 |
+| 考试复习 | 高频考点、薄弱点、背诵轮次、刷题安排、考前保底策略。 |
+| 数据整理 | 数据来源、表格结构、命名规范、图表输出、异常值检查。 |
+| 研究规划 | 文献优先级、阅读路线、综合输出、证据地图。 |
+| 行政材料 | 必填信息、附件清单、提交检查、截止时间 缓冲时间。 |
+| 仓库清理 | 未提交文件、TODO、测试、可提交范围、交接状态。 |
 
-## Use Cases
+## 输出工作包
 
-| Scenario | Why it helps |
+默认一个 `start` 命令会生成一套紧凑工作包：
+
+| 文件 | 用途 |
 |---|---|
-| Reading PDFs, papers, textbooks, or technical documents | Prioritizes what to read first and turns reading into structured notes. |
-| Revising Word documents, reports, manuscripts, or applications | Separates content work, formatting work, final checks, and submission buffer. |
-| Preparing presentations, defenses, or project summaries | Converts loose material into slide milestones and a minimum usable deck. |
-| Developing, debugging, or refactoring code | Defines a minimum runnable version, test checkpoints, and commit-ready scope. |
-| Reviewing for exams | Prioritizes high-frequency topics, weak points, recall checks, and last-hour fallback. |
-| Organizing data, spreadsheets, images, references, or folders | Creates a traceable cleanup plan with naming, table, and output checks. |
-| Cleaning up a local repository | Inspects dirty files, TODO/FIXME markers, Markdown checkboxes, and unfinished work. |
+| `work_session.txt` | 人类可读的会话计划，包含任务、截止时间、里程碑和降级方案。 |
+| `work_session.docx` | Word 版本，方便分享、打印或归档。 |
+| `session.ics` | 带时区、提醒和里程碑的日历事件。 |
+| `session.json` | 持久状态文件，用于 检查点、resume、reschedule、handoff 和 memory。 |
 
-## Output Package
+计划内容本身可以包括：
 
-By default, one `start` command writes a compact package:
-
-| File | Purpose |
+| 计划元素 | 作用 |
 |---|---|
-| `work_session.txt` | Human-readable session plan with tasks, deadlines, milestones, and fallback scope. |
-| `work_session.docx` | Word version of the same plan for sharing, printing, or archiving. |
-| `session.ics` | Timezone-safe session and milestone calendar events with a reminder alarm. |
-| `session.json` | Durable state for checkpoint, resume, reschedule, handoff, and memory. |
+| 规划预算 | 保证规划时间不超过 5% 规则。 |
+| 软 / 硬 截止时间 | 区分内部目标时间和最终交付时间。 |
+| 文件优先级 | 区分主文件、参考文件、可选文件和暂时忽略文件。 |
+| 里程碑 | 每个阶段都有验收标准。 |
+| 缓冲时间 和降级方案 | 时间不足时保护最低可交付版本。 |
+| 检查点 应对 | 判断延误等级并压缩计划。 |
+| 复盘与记忆 | 记录预计 vs 实际用时，但不保存敏感原文。 |
 
-The plan itself can include:
+如果还想生成分散的辅助文件，可以加 `--split-files`，额外输出 `session_plan.md`、`file_context.md`、`file_priority.md`、`todo.txt` 和 `plan_validation.md` 等文件。
 
-| Planning element | Included when useful |
+## 已支持能力速览
+
+| 能力 | 说明 |
 |---|---|
-| Planning budget | Keeps planning under the 5% rule. |
-| Soft and hard deadlines | Separates internal target time from final delivery time. |
-| File priority | Marks primary, reference, optional, and ignore-for-now files. |
-| Milestones | Adds acceptance criteria for each stage. |
-| Buffer and fallback | Protects the minimum deliverable when time slips. |
-| Checkpoint response | Classifies delay severity and compresses the plan if needed. |
-| Review and memory | Records planned-vs-actual time without storing sensitive source text. |
+| 当前窗口任务识别 | 通过 `--window-note` 输入当前任务文本。 |
+| 本地仓库任务识别 | 从 `git status`、TODO/FIXME 和 Markdown 未完成清单中提取任务。 |
+| 自动估时 | 将预计所需时间与硬截止窗口分开计算，再根据速度、复盘日志和本地记忆校准。 |
+| Office 文件上下文 | 本地读取 PDF、DOC/DOCX、PPTX、XLSX、Markdown、文本和代码的轻量上下文。 |
+| 可行性评分 | 判断适合完整完成、可交付完成、保命完成还是重新定义范围。 |
+| 执行中 检查点 | 记录已完成和剩余任务，判断延误等级。 |
+| resume card | 下次继续时告诉你从哪里开始。 |
+| handoff | 结束时生成交接包，并可选写入本地记忆。 |
+| 本地任务记忆 | 记录完成内容、实际用时和个人习惯，帮助后续估时更准。 |
 
-Use `--split-files` when you also want separate helper files such as `session_plan.md`, `file_context.md`, `file_priority.md`, `todo.txt`, and `plan_validation.md`.
+## 智能体兼容性
 
-## Agent Compatibility
+这个仓库现在提供两个 智能体 入口：
 
-This repository now has two agent entrypoints:
-
-| Agent type | Entrypoint | Notes |
+| 智能体类型 | 入口文件 | 说明 |
 |---|---|---|
-| Codex / OpenAI-compatible skill loaders | `daily-work-planner/SKILL.md` | Uses the standard Codex skill frontmatter and `agents/openai.yaml`. |
-| Generic local agents | `daily-work-planner/AGENTS.md` | Contains the same workflow as portable agent instructions. |
-| Agents working from the whole repository | `AGENTS.md` | Points the agent to the installable skill folder and test commands. |
-| CLI-only use | `python -m daily_work_planner --help` | Works without a skill loader after Python package setup. |
+| Codex / OpenAI 兼容 skill loader | `daily-work-planner/SKILL.md` | 使用标准 Codex skill frontmatter 和 `agents/openai.yaml`。 |
+| 通用本地 智能体 | `daily-work-planner/AGENTS.md` | 把同一套工作流写成通用 智能体 指令。 |
+| 从整个仓库读取指令的 智能体 | `AGENTS.md` | 指向真正可安装的 skill 文件夹和测试命令。 |
+| 只使用命令行 | `python -m daily_work_planner --help` | 不需要 skill loader，安装 Python 包后即可使用。 |
 
-For agents that do not have a formal skill system, install this repository as a portable folder and point the agent to `daily-work-planner/AGENTS.md`. If the agent supports local tools, allow it to run Python scripts from `daily-work-planner/scripts/`.
+如果某个 智能体 没有正式的 skill 系统，可以把内层 `daily-work-planner/` 当作可移植指令包，让 智能体 读取 `daily-work-planner/AGENTS.md`。如果 智能体 支持本地工具调用，可以允许它运行 `daily-work-planner/scripts/` 下的 Python 脚本。
 
-## Repository Structure
+## 统一命令行
 
-```text
-daily-work-planner/
-  AGENTS.md
-  README.md
-  README.zh-CN.md
-  install.ps1
-  install.sh
-  LICENSE
-  .gitignore
-  pyproject.toml
-  .github/
-    workflows/
-      tests.yml
-  examples/
-  daily-work-planner/
-    AGENTS.md
-    SKILL.md
-    agents/
-      openai.yaml
-    scripts/
-      plan_day.py
-      inspect_tasks.py
-      feasibility_score.py
-      extract_file_context.py
-      classify_work_mode.py
-      rank_files.py
-      validate_plan.py
-      start_session.py
-      report_writer.py
-      make_todo.py
-      make_ics.py
-      update_review_log.py
-      reschedule_session.py
-      checkpoint_session.py
-      resume_session.py
-      handoff_session.py
-      estimate_profile.py
-      session_state.py
-      task_memory.py
-    schemas/
-      session.schema.json
-    references/
-      planning_rules.md
-      work_modes.md
-      reschedule_rules.md
-      privacy_rules.md
-      memory_rules.md
-    assets/
-      daily_plan_template.md
-      review_log_template.md
-  tests/
+```powershell
+python -m daily_work_planner --help
 ```
 
-The inner `daily-work-planner/` folder is both the installable skill folder and the canonical CLI source. Codex reads `SKILL.md`; generic agents can read `AGENTS.md`; packaging maps `daily-work-planner/scripts/` to the `daily_work_planner` Python package.
+## 安装方式
 
-## Installation
+### 方式 1：让 Codex 直接从 GitHub 安装
 
-### Option 1: Ask Codex To Install From GitHub
-
-In Codex, ask:
+在 Codex 里直接说：
 
 ```text
-Install this skill: https://github.com/Stephen-studying/daily-work-planner/tree/main/daily-work-planner
+帮我安装这个 skill：https://github.com/Stephen-studying/daily-work-planner/tree/main/daily-work-planner
 ```
 
-Restart Codex after installation.
+安装后重启 Codex。
 
-### Option 2: Clone And Install For Codex
+### 方式 2：克隆仓库后安装到 Codex
 
-Windows PowerShell:
+Windows PowerShell：
 
 ```powershell
 git clone https://github.com/Stephen-studying/daily-work-planner.git
@@ -245,7 +198,7 @@ cd daily-work-planner
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent codex -Force
 ```
 
-macOS / Linux:
+macOS / Linux：
 
 ```bash
 git clone https://github.com/Stephen-studying/daily-work-planner.git
@@ -253,23 +206,23 @@ cd daily-work-planner
 sh ./install.sh --agent codex --force
 ```
 
-The installer copies the inner skill folder to:
+安装脚本会把内层 技能文件夹复制到：
 
-- Windows default: `%USERPROFILE%\.codex\skills\daily-work-planner`
-- macOS/Linux default: `~/.codex/skills/daily-work-planner`
-- If `CODEX_HOME` is set: `$CODEX_HOME/skills/daily-work-planner`
+- Windows 默认：`%USERPROFILE%\.codex\skills\daily-work-planner`
+- macOS/Linux 默认：`~/.codex/skills/daily-work-planner`
+- 如果设置了 `CODEX_HOME`：`$CODEX_HOME/skills/daily-work-planner`
 
-### Option 3: Install For Claude Code, Gemini CLI, Or Another Agent
+### 方式 3：安装到 Claude Code、Gemini CLI 或其他智能体
 
-Named installers use each client's automatically discovered user skill directory:
+安装器会自动选择各客户端能够发现的用户级 skill 目录：
 
-| Agent | Windows command | Default destination |
+| 智能体 | Windows 命令 | 默认目录 |
 |---|---|---|
 | Claude Code | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent claude -Force` | `%USERPROFILE%\.claude\skills` |
 | Gemini CLI | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent gemini -Force` | `%USERPROFILE%\.gemini\skills` |
-| Generic Agent Skills client | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent generic -Force` | `%USERPROFILE%\.agents\skills` |
+| 通用智能体技能客户端 | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent generic -Force` | `%USERPROFILE%\.agents\skills` |
 
-macOS / Linux:
+macOS / Linux：
 
 ```bash
 sh ./install.sh --agent claude --force
@@ -277,32 +230,30 @@ sh ./install.sh --agent gemini --force
 sh ./install.sh --agent generic --force
 ```
 
-Use `-Destination` / `--dest` to override a location. Generic clients can read either entrypoint:
+仍然可以用 `-Destination` 或 `--dest` 指定自定义目录。
 
-| File | Use it when |
+然后让你的 智能体 读取下面其中一个入口：
+
+| 文件 | 适用情况 |
 |---|---|
-| `.agents/skills/daily-work-planner/AGENTS.md` | The agent supports generic instruction files. |
-| `.agents/skills/daily-work-planner/SKILL.md` | The agent supports the Agent Skills format. |
+| `.agents/skills/daily-work-planner/AGENTS.md` | 智能体 支持通用指令文件。 |
+| `.agents/skills/daily-work-planner/SKILL.md` | 智能体能够识别技能目录格式。 |
 
-You can also set `AGENT_SKILLS_HOME` and omit `-Destination` / `--dest`.
+也可以设置 `AGENT_SKILLS_HOME`，这样就不用每次传 `-Destination` / `--dest`。
 
-### Verify Installation
-
-Windows PowerShell:
+Windows 下可以这样验证：
 
 ```powershell
 Test-Path "$env:USERPROFILE\.codex\skills\daily-work-planner\SKILL.md"
 ```
 
-Then restart Codex and try:
+重启 Codex 后可以这样调用：
 
 ```text
 Use $daily-work-planner to plan my next 2-hour work session.
 ```
 
-### Optional CLI Setup
-
-From the cloned repository, install the CLI as a normal package or in editable mode:
+如果还想使用命令行工具，可以在仓库根目录执行：
 
 ```powershell
 python -m pip install .
@@ -310,92 +261,94 @@ python -m daily_work_planner --help
 python -m daily_work_planner --version
 ```
 
-For stronger PDF text extraction, install the optional PDF extra: `python -m pip install ".[pdf]"`.
-For named IANA timezones on systems without a timezone database, install `python -m pip install ".[calendar]"`; `local`, `UTC`, and `floating` need no extra package.
+需要更可靠的 PDF 文本提取时，可以安装可选依赖：`python -m pip install ".[pdf]"`。
+如果系统缺少 IANA 时区数据库，可安装 `python -m pip install ".[calendar]"`；`local`、`UTC` 和 `floating` 不需要额外依赖。
 
-## Example Prompt
-
-```text
-Use $daily-work-planner to plan my 14:00-18:00 work session.
-Goal: read two PDFs and create a 1500-word Chinese presentation outline.
-Hard deadline: 18:00.
-Soft deadline: 17:00.
-Files: paper1.pdf, paper2.pdf, notes.docx.
-```
-
-## Script Usage
-
-Use the unified CLI:
+识别当前仓库仍存在的任务并估时：
 
 ```powershell
-python -m daily_work_planner --help
-python -m daily_work_planner start --goal "Read two papers and draft an outline" --start 14:00 --minutes 240 --hard-deadline 18:00 .\paper1.pdf .\notes.docx --output-dir .\work-session
-python -m daily_work_planner session status --session .\work-session\session.json
+python -m daily_work_planner inspect --repo . --goal "完成当前仓库清理" --speed normal
 ```
 
-Inspect open tasks and estimate required time:
+传入当前窗口或当前任务文本：
 
 ```powershell
-python -m daily_work_planner inspect --repo . --goal "Finish the current repo cleanup" --speed normal
-python -m daily_work_planner inspect --window-note "Fix login bug`nUpdate README`nRun tests" --goal "Finish current coding task"
+python -m daily_work_planner inspect --window-note "修复登录 bug`n更新 README`n运行测试" --goal "完成当前代码任务"
 ```
 
-Start a session without providing `--minutes`; the planner estimates the duration:
+不提供 `--minutes`，让 技能自动估算时长并生成工作包：
 
 ```powershell
-python -m daily_work_planner start --goal "Finish current coding task" --start 09:00 --scan-repo --repo . --speed normal --output-dir .\work-session
+python -m daily_work_planner start --goal "完成当前代码任务" --start 09:00 --scan-repo --repo . --speed normal --output-dir .\work-session
 ```
 
-When `--hard-deadline` is present but `--minutes` is omitted, the deadline window becomes the actual available time. The required-time estimate remains separate and drives complete/deliverable/minimum/defer feasibility.
+如果提供了 `--hard-截止时间` 但没有提供 `--minutes`，技能会把开始时间到硬截止时间之间的窗口作为真实可用时间，并把预计所需时间单独用于判断完整版、可交付版、最低版或延期。
 
-Score feasibility before committing to a time box:
+先判断任务是否可行：
 
 ```powershell
-python -m daily_work_planner feasibility --goal "Finish the final report" --available-minutes 90 --estimated-minutes 150 --mode writing
+python -m daily_work_planner feasibility --goal "完成最终报告" --available-minutes 90 --estimated-minutes 150 --mode writing
 ```
 
-The default `start` package writes:
+执行中记录 检查点：
+
+```powershell
+python -m daily_work_planner 检查点 --session .\work-session\session.json --now 10:30 --done "更新 README" --remaining "运行测试" --remaining "提交改动"
+```
+
+下次继续时生成续做卡片：
+
+```powershell
+python -m daily_work_planner resume --session .\work-session\session.json
+```
+
+结束时生成交接包：
+
+```powershell
+python -m daily_work_planner handoff --session .\work-session\session.json --completed "完成任务识别优化" --remaining "发布 v1.3 标签" --actual-minutes 145 --remember
+```
+
+提供明确时长时仍然可以按原方式使用：
+
+```powershell
+python -m daily_work_planner start --goal "阅读两篇论文并完成汇报提纲" --start 14:00 --minutes 240 --hard-截止时间 18:00 .\paper1.pdf .\notes.docx --output-dir .\work-session
+```
+
+默认工作包会生成：
 
 - `work_session.txt`
 - `work_session.docx`
 - `session.ics`
 - `session.json`
 
-Use `--split-files` when you also want separate helper files such as `session_plan.md`, `file_context.md`, `file_priority.md`, `todo.txt`, and `plan_validation.md`.
+如果还想生成分散的辅助文件，可以加 `--split-files`。
 
-Use review history to adapt buffer:
-
-```powershell
-python -m daily_work_planner start --goal "Build final deck" --start 09:00 --minutes 180 --hard-deadline 12:00 --profile-log .\review-log.md --output-dir .\work-session
-```
-
-Record a checkpoint during execution:
+查看 session 状态：
 
 ```powershell
-python -m daily_work_planner checkpoint --session .\work-session\session.json --now 10:30 --done "Updated README" --remaining "Run tests" --remaining "Commit changes"
+python -m daily_work_planner session status --session .\work-session\session.json
 ```
 
-Resume a previous unfinished session:
+延误后基于 session 重排：
 
 ```powershell
-python -m daily_work_planner resume --session .\work-session\session.json
+python -m daily_work_planner reschedule --session .\work-session\session.json --now 15:40 --minutes-late 25 --output .\work-session\rescheduled_plan.md
 ```
 
-Create an end-of-session handoff:
+任务结束后写入本地记忆：
 
 ```powershell
-python -m daily_work_planner handoff --session .\work-session\session.json --completed "Updated task inspection" --remaining "Publish v1.3 tag" --actual-minutes 145 --remember
+python -m daily_work_planner remember --session .\work-session\session.json --actual-minutes 145 --completed "生成综合工作包" --habit "代码清理通常需要额外测试时间"
 ```
 
-Record local task memory after finishing:
+默认会写入：
 
-```powershell
-python -m daily_work_planner remember --session .\work-session\session.json --actual-minutes 145 --completed "Generated consolidated session report" --habit "Coding cleanup usually needs an extra test pass"
-```
+- `.daily-work-planner/memory.jsonl`
+- `.daily-work-planner/MEMORY.md`
 
-By default this writes `.daily-work-planner/memory.jsonl` and `.daily-work-planner/MEMORY.md`. The folder is ignored by Git because it may contain personal work habits.
+这个目录默认加入 `.gitignore`，因为它可能包含个人使用习惯和任务历史，不应默认上传到 GitHub。
 
-Manage private memory without editing JSONL manually:
+记忆可以直接查看、删除、清理和导出：
 
 ```powershell
 python -m daily_work_planner remember --list
@@ -404,98 +357,31 @@ python -m daily_work_planner remember --purge-before 2026-01-01
 python -m daily_work_planner remember --export .\private-memory-export.json
 ```
 
-Extract lightweight context from local files:
+## 隐私边界
 
-```powershell
-python .\daily-work-planner\scripts\extract_file_context.py .\paper1.pdf .\notes.docx .\slides.pptx .\data.xlsx .\src --recursive --max-files 20 --max-chars 1200 --format markdown
-```
+Daily Work Planner 默认本地优先：
 
-Classify work mode:
+- 不主动上传用户文件；
+- 不把完整文档、论文、代码或当前窗口原文写入记忆；
+- 记忆字段会限制长度并脱敏，只保存文件名而不是完整路径，同时支持查看、删除、过期清理和导出；
+- `.daily-work-planner/` 默认不提交到 Git。
 
-```powershell
-python .\daily-work-planner\scripts\classify_work_mode.py --goal "Fix the login bug and run tests" .\src\auth.py .\tests\test_auth.py
-```
+## 后续路线
 
-Rank files:
+- 为扫描 PDF 和旧 Office 文件增加可选 OCR/转换适配器；
+- 为不熟悉命令行的用户提供可选 GUI 包装；
+- 输出 P50/P80 估时范围，并支持任务依赖和关键路径；
+- 增加实验记录、文献综述、基金申请、面试准备等工作模式；
+- 在明确授权后双向同步任务管理器和日历系统。
 
-```powershell
-python .\daily-work-planner\scripts\rank_files.py --goal "Revise final report before submission" .\report.docx .\rubric.pdf .\notes.md
-```
+## 不做什么
 
-Generate a Markdown plan:
+它不试图替代日历软件、长期项目管理工具或深度文档总结器。它的目标是让你更快开始工作，让进度可检查，并在计划延误时保住核心产出。
 
-```powershell
-python .\daily-work-planner\scripts\plan_day.py --start 14:00 --minutes 240 --goal "Read two papers and draft an outline" --mode reading --hard-deadline 18:00
-```
+## 贡献与安全
 
-Validate a plan:
+开发与测试要求见 [CONTRIBUTING.md](CONTRIBUTING.md)，漏洞报告方式见 [SECURITY.md](SECURITY.md)，版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
-```powershell
-python .\daily-work-planner\scripts\validate_plan.py --plan .\work-session\session_plan.md --available-minutes 240
-```
+## 许可证
 
-Create todo entries from a plan:
-
-```powershell
-python .\daily-work-planner\scripts\make_todo.py --plan .\work-session\session_plan.md --output .\work-session\todo.txt
-```
-
-Create an `.ics` calendar event:
-
-```powershell
-python .\daily-work-planner\scripts\make_ics.py --title "Paper reading session" --start 2026-06-13T14:00 --end 2026-06-13T18:00 --description "Read papers and draft outline" --alarm-minutes 10 --output session.ics
-```
-
-Reschedule after checkpoint slippage:
-
-```powershell
-python .\daily-work-planner\scripts\reschedule_session.py --goal "Finish the presentation outline" --now 15:40 --hard-deadline 18:00 --minutes-late 25 --mode reading
-python .\daily-work-planner\scripts\reschedule_session.py --session .\work-session\session.json --now 15:40 --minutes-late 25 --output .\work-session\rescheduled_plan.md
-```
-
-Append a review-log entry:
-
-```powershell
-python .\daily-work-planner\scripts\update_review_log.py --log review-log.md --goal "Read papers" --planned-minutes 240 --actual-minutes 260 --delay-reason "PDF reading took longer than expected" --next-adjustment "Add 10 percent buffer for dense PDFs"
-```
-
-Build an estimation profile:
-
-```powershell
-python .\daily-work-planner\scripts\estimate_profile.py .\review-log.md
-```
-
-## Privacy Model
-
-Daily Work Planner is local-first by default:
-
-- It does not upload user files by itself.
-- It does not store full documents, papers, code, or current-window raw text in memory.
-- Local memory bounds and redacts free-text fields, stores filenames instead of full paths, and supports list, forget, retention, purge, and export operations.
-- `.daily-work-planner/` is ignored by Git because it may contain personal working patterns.
-
-## Roadmap Ideas
-
-- OCR adapters for scanned PDFs and optional legacy Office conversion.
-- Optional GUI wrapper for non-terminal users.
-- P50/P80 duration ranges and dependency-aware critical-path planning.
-- More work-mode templates for lab work, literature review, grant writing, and interview prep.
-- Bidirectional calendar and task-manager adapters with explicit user authorization.
-
-## Non-Goals
-
-This skill does not try to:
-
-- Replace calendar software
-- Replace long-term project management tools
-- Fully summarize every source file during planning
-- Read large files deeply before the user begins work
-- Produce a plan so detailed that it delays execution
-
-## Contributing And Security
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development and test expectations, [SECURITY.md](SECURITY.md) for private vulnerability reporting, and [CHANGELOG.md](CHANGELOG.md) for release history.
-
-## License
-
-MIT License.
+MIT 许可证。
