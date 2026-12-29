@@ -101,6 +101,11 @@ def build_ics(
     return build_calendar([CalendarEvent(title, start, end, description, alarm_minutes)])
 
 
+def write_calendar(path: Path, content: str) -> None:
+    # build_calendar already emits RFC 5545 CRLF. Avoid OS newline translation.
+    path.write_bytes(content.encode("utf-8"))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create a simple .ics event.")
     parser.add_argument("--title", required=True)
@@ -115,7 +120,7 @@ def main() -> None:
     start = parse_local(args.start, args.timezone)
     end = parse_local(args.end, args.timezone)
     content = build_ics(args.title, start, end, args.description, args.alarm_minutes)
-    Path(args.output).write_text(content, encoding="utf-8")
+    write_calendar(Path(args.output), content)
     print(args.output)
 
 

@@ -9,6 +9,7 @@
 简体中文 · [英文版](README.en.md)
 
 [![智能体技能](https://img.shields.io/badge/%E7%B1%BB%E5%9E%8B-%E6%99%BA%E8%83%BD%E4%BD%93%E6%8A%80%E8%83%BD-4F46E5)](daily-work-planner/SKILL.md)
+[![版本](https://img.shields.io/badge/version-1.3.0-blue)](pyproject.toml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![测试](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/Stephen-studying/daily-work-planner/actions/workflows/tests.yml)
 [![本地优先](https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-%E6%9C%AC%E5%9C%B0%E4%BC%98%E5%85%88-0F766E)](#隐私边界)
@@ -77,7 +78,7 @@ python -m daily_work_planner start --goal "准备一个 5 分钟论文分享" --
 执行中可以记录 检查点：
 
 ```powershell
-python -m daily_work_planner 检查点 --session .\work-session\session.json --now 10:15 --done "阅读两篇论文摘要" --remaining "整理 6 页汇报提纲" --remaining "列出 5 分钟讲稿检查清单"
+python -m daily_work_planner checkpoint --session .\work-session\session.json --now 10:15 --done "阅读两篇论文摘要" --remaining "整理 6 页汇报提纲" --remaining "列出 5 分钟讲稿检查清单"
 ```
 
 它会判断延误是轻微、中等还是严重，并建议压缩 缓冲时间、砍掉可选内容，或切换到最低可交付版本。之后可以用 `resume` 生成续做卡片，用 `handoff --remember` 生成交接包并记录实际用时，后续估时会更准。
@@ -282,7 +283,7 @@ python -m daily_work_planner inspect --window-note "修复登录 bug`n更新 REA
 python -m daily_work_planner start --goal "完成当前代码任务" --start 09:00 --scan-repo --repo . --speed normal --output-dir .\work-session
 ```
 
-如果提供了 `--hard-截止时间` 但没有提供 `--minutes`，技能会把开始时间到硬截止时间之间的窗口作为真实可用时间，并把预计所需时间单独用于判断完整版、可交付版、最低版或延期。
+如果提供了 `--hard-deadline` 但没有提供 `--minutes`，技能会把开始时间到硬截止时间之间的窗口作为真实可用时间，并把预计所需时间单独用于判断完整版、可交付版、最低版或延期。
 
 先判断任务是否可行：
 
@@ -293,7 +294,7 @@ python -m daily_work_planner feasibility --goal "完成最终报告" --available
 执行中记录 检查点：
 
 ```powershell
-python -m daily_work_planner 检查点 --session .\work-session\session.json --now 10:30 --done "更新 README" --remaining "运行测试" --remaining "提交改动"
+python -m daily_work_planner checkpoint --session .\work-session\session.json --now 10:30 --done "更新 README" --remaining "运行测试" --remaining "提交改动"
 ```
 
 下次继续时生成续做卡片：
@@ -311,7 +312,7 @@ python -m daily_work_planner handoff --session .\work-session\session.json --com
 提供明确时长时仍然可以按原方式使用：
 
 ```powershell
-python -m daily_work_planner start --goal "阅读两篇论文并完成汇报提纲" --start 14:00 --minutes 240 --hard-截止时间 18:00 .\paper1.pdf .\notes.docx --output-dir .\work-session
+python -m daily_work_planner start --goal "阅读两篇论文并完成汇报提纲" --start 14:00 --minutes 240 --hard-deadline 18:00 .\paper1.pdf .\notes.docx --output-dir .\work-session
 ```
 
 默认工作包会生成：

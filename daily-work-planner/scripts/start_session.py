@@ -13,7 +13,7 @@ from estimate_profile import build_profile
 from extract_file_context import expand_inputs, extract_context, render_markdown as render_context_markdown
 from feasibility_score import assess_feasibility, render_markdown as render_feasibility_markdown
 from inspect_tasks import estimate_goal_minutes, inspect_tasks, render_markdown as render_task_inspection_markdown
-from make_ics import CalendarEvent, build_calendar, resolve_timezone
+from make_ics import CalendarEvent, build_calendar, resolve_timezone, write_calendar
 from make_todo import parse_milestones, render_todo
 from plan_day import PlanConfig, generate_plan, parse_optional_time, parse_time, planning_budget
 from rank_files import rank_files, render_markdown as render_rank_markdown
@@ -291,7 +291,7 @@ def main() -> None:
             )
         )
     ics = build_calendar(calendar_events)
-    write(output_dir / "session.ics", ics)
+    write_calendar(output_dir / "session.ics", ics)
     outputs["ics"] = "session.ics"
     session = create_session(
         goal=args.goal,
